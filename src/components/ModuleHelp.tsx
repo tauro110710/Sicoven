@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BookOpenCheck, X, ChevronDown, AlertTriangle, Search, Printer, FileDown } from 'lucide-react';
 
 type GuideSection = { title: string; steps: string[]; warning?: string };
+// Keep these keys synchronized with the module ids declared in Navbar.tsx; each id must have its own guide.
 const MODULE_GUIDES: Record<string, { title: string; intro: string; sections: GuideSection[] }> = {
 diario:{title:'Libro Diario',intro:'Registro, consulta, impresión y corrección trazable de asientos contables.',sections:[
 {title:'Consultar y localizar asientos',steps:['Use «Buscar cuenta o glosa» para localizar por cuenta, código o texto del concepto.','Aplique el filtro de tipo y las fechas inicial y final para delimitar el período.','Abra el detalle y contraste fecha, número, concepto, cuentas, Debe y Haber.']},
