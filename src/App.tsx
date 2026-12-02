@@ -232,8 +232,8 @@ const AppContent: React.FC<{ auth: {token:string; user:AuthUser}; logout: () => 
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-hidden">
-        {renderActiveTab()}
         <ModuleHelp moduleId={activeTab} />
+        {renderActiveTab()}
       </main>
 
       {/* Footer (hidden on print) */}

@@ -1,211 +1,171 @@
-import React, { useState } from 'react';
-import { AlertCircle, BookOpenCheck, ChevronDown, HelpCircle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookOpenCheck, X, ChevronDown, AlertTriangle, Search, Printer, FileDown } from 'lucide-react';
 
-type HelpItem = {
-  question: string;
-  answer: string;
-  kind?: 'guide' | 'normative' | 'warning';
+type GuideSection = { title: string; steps: string[]; warning?: string };
+// Keep these keys synchronized with the module ids declared in Navbar.tsx; each id must have its own guide.
+const MODULE_GUIDES: Record<string, { title: string; intro: string; sections: GuideSection[] }> = {
+diario:{title:'Libro Diario',intro:'Registro, consulta, impresión y corrección trazable de asientos contables.',sections:[
+{title:'Consultar y localizar asientos',steps:['Use «Buscar cuenta o glosa» para localizar por cuenta, código o texto del concepto.','Aplique el filtro de tipo y las fechas inicial y final para delimitar el período.','Abra el detalle y contraste fecha, número, concepto, cuentas, Debe y Haber.']},
+{title:'Nuevo asiento contable',steps:['Pulse «Nuevo Asiento» (o «Crear Primer Asiento» cuando el libro aún está vacío).','Indique la fecha real y una glosa que identifique el hecho económico.','Agregue las cuentas correspondientes y distribuya los importes entre Debe y Haber.','Verifique que el asiento esté cuadrado y que las cuentas permitan movimientos.','Use «Agregar Renglón» para incorporar otra cuenta y «Eliminar renglón» para quitar una línea sobrante. «Auto-Cuadrar» propone la contrapartida por la diferencia; revise la cuenta y los importes, no lo use para ocultar diferencias. «Ver Criterios» y «Ocultar Criterios» muestran u ocultan las validaciones. «Guardar Asiento Cuadrado» solo se habilita cuando se cumplen las reglas. Confirme solo después de revisar importes y período.'],warning:'Un asiento contabilizado afecta los libros. No se corrige borrando el original: utilice la reversión o el flujo de corrección disponible.'},
+{title:'Exportar, imprimir y soportes',steps:['«Descargar archivo PDF oficial» genera el informe formal.','«Imprimir Libro» imprime el Libro Diario.','«Soportes» abre el expediente documental asociado al asiento seleccionado.','Revise el archivo o vista previa antes de distribuirlo.']},
+{title:'Centro de Correcciones y Ajustes',steps:['Pulse «Ver centro de correcciones» para abrir el centro de correcciones y revisar asientos y documentos que admiten rutas de corrección.','Localice el registro original y revise sus vínculos.','«Reversar» crea el asiento inverso relacionado con el original.','Verifique el asiento de reversión y el estado del original.'],warning:'La reversión no elimina el historial. Revise los efectos relacionados en compras, ventas, inventario, tesorería y auxiliares.'}]},
+mayor:{title:'Libro Mayor',intro:'Consulta de movimientos y saldos por cuenta contable.',sections:[
+{title:'Seleccionar y filtrar cuenta',steps:['Use «Buscar por código o nombre» para localizar la cuenta.','Seleccione la cuenta en el selector para mostrar su mayor.','Confirme que el período corresponde a la empresa y ejercicio activos.','Consulte cada movimiento para identificar su asiento de origen y saldo progresivo.']},
+{title:'Leer los saldos',steps:['Revise saldo inicial, débitos, créditos y saldo final.','Compare con el Balance de Comprobación usando el mismo período, empresa y moneda.','Si hay diferencias, rastree asientos y fechas; no cambie saldos manualmente.']},
+{title:'Exportar e imprimir',steps:['«Descargar PDF Oficial» genera el mayor de la cuenta en PDF.','«Imprimir Libro Mayor» imprime el informe visible.','Revise cuenta, período y totales antes de guardar o imprimir.']}]},
+balances:{title:'Balances y Estados Financieros',intro:'Preparación y revisión de reportes contables y estados financieros.',sections:[
+{title:'Elegir el informe',steps:['«3. Balance General & Estado de Resultados» abre los estados financieros principales.','«1. Balance de Comprobación» abre el balance de comprobación.','«2. Balance de Comprobación Ajustado» muestra saldos después de los ajustes contabilizados.','«4. Balances históricos» consulta información histórica disponible.','«Estado de Flujos de Efectivo» abre el reporte de flujo.','«5. Reportes Anuales» abre los reportes anuales. Use «Volver» dentro del informe para regresar.']},
+{title:'Registrar ajustes',steps:['Pulse «Crear Asiento de Ajuste» (disponible en el Balance Ajustado) para abrir el formulario.','Identifique fecha, cuentas, importes y explicación.','Compruebe la naturaleza de las cuentas y el equilibrio Debe/Haber.','Guarde solo después de revisar el efecto en los saldos.']},
+{title:'Exportar y revisar',steps:['«Descargar PDF Oficial» genera el informe formal.','«Imprimir Reporte» abre el diálogo de impresión.','Compruebe que la ecuación patrimonial cuadre en la moneda presentada.'],warning:'Los estados se derivan de los registros contables. Corrija el asiento o ajuste de origen; no edite cifras del reporte.'}]},
+tesoreria:{title:'Tesorería',intro:'Administración de cuentas bancarias y registro de movimientos de fondos.',sections:[
+{title:'Registrar una cuenta bancaria',steps:['Pulse «Registrar cuenta bancaria» (o «Registrar primer banco» si no hay cuentas).','Complete identificación, banco, moneda y demás campos del formulario.','Pulse «Guardar y Crear Auxiliar» para registrar la cuenta y generar su auxiliar contable; «Cancelar» cierra el formulario sin guardar. Seleccione luego la cuenta para trabajar.']},
+{title:'Registrar movimiento',steps:['Seleccione la cuenta bancaria.','Elija «Ingreso / depósito», «Egreso / pago / comisión» o «Transferencia entre cuentas propias».','Indique la fecha real.','Si es transferencia, seleccione cuenta destino en la misma moneda; para ingreso o egreso, seleccione contrapartida contable.','Complete referencia, concepto, importe y tasa BCV aplicable.','Pulse «Contabilizar movimiento» y espere confirmación de SQLite. Si el formulario indica «Confirmando SQLite…», no lo envíe otra vez.','Revise el asiento en «Movimientos en libros».'],warning:'No se permite transferencia directa entre monedas distintas; requiere asiento cambiario. Use referencias reales y evite duplicar movimientos.'},
+{title:'Cambiar de cuenta y consultar',steps:['Pulse la tarjeta bancaria para seleccionarla.','Use el selector «Cuenta bancaria» para cambiar la cuenta del formulario.','Revise el panel «Movimientos en libros» para consultar fecha, referencia, asiento, entrada y salida asociados a la cuenta seleccionada.']}]},
+conciliacion:{title:'Conciliación Bancaria',intro:'Importación de extractos y cotejo de movimientos bancarios con el Libro Diario.',sections:[
+{title:'Preparar una conciliación',steps:['Seleccione la cuenta bancaria.','Indique la fecha de corte del estado de cuenta.','Compare saldo y movimientos del banco con los registros contables del mismo período.']},
+{title:'Importar extracto',steps:['Pulse «Importar extracto» para cargar CSV, Excel u OFX.','Revise previsualización, columnas, fechas, referencias e importes.','Confirme solo cuando el archivo corresponda al extracto correcto.']},
+{title:'Cotejar movimientos',steps:['«Conciliación Automática» compara referencias e importes exactos; revise las coincidencias sugeridas.','«Nuevo Movimiento Extracto» permite incorporar un movimiento bancario manual cuando el extracto lo justifique.','En «Cotejo», seleccione un movimiento bancario y el asiento de Libro Diario correspondiente.','Pulse «Vincular y Conciliar Selección» para relacionar el par seleccionado.','Use «Cédula» para revisar resumen y diferencias.','Use «Desconciliar» para retirar una coincidencia individual.','«Desconciliar Todo» retira las conciliaciones existentes; úselo solo si rehace el cotejo completo.','«Limpiar Selección» quita las selecciones actuales sin contabilizar movimientos.'],warning:'No fuerce conciliaciones con diferencias sin explicar. Revise depósitos en tránsito, pagos pendientes, comisiones, fechas y duplicados.'},
+{title:'Exportar e imprimir',steps:['«Descargar cédula de conciliación oficial en PDF» genera la cédula de conciliación.','«Imprimir Cédula» imprime el informe.','Conserve el extracto fuente y el informe como soporte.']}]},
+compras:{title:'Libro de Compras',intro:'Registro de facturas y notas de proveedor, pagos, retenciones y exportación fiscal.',sections:[
+{title:'Buscar y filtrar documentos',steps:['Busque por RIF, proveedor, factura o comprobante.','Use el filtro mensual AAAA-MM.','Revise tipo de documento, fechas de emisión y abono en cuenta, condición contado/crédito, importes y estado.']},
+{title:'Registrar una compra',steps:['Pulse «Registrar Compra» y complete RIF, nombre del proveedor y datos del comprobante.','Indique tipo de documento, fecha de emisión y fecha de abono en cuenta. En contado corresponde a la fecha efectiva del pago; en crédito, a la fecha de reconocimiento contable de la obligación.','Complete número de factura y número de control.','Ingrese base imponible, exento/exonerado, alícuota IVA y tasa BCV histórica.','Revise evaluación de retención IVA y condición fiscal del proveedor.','Seleccione contado o crédito. Para contado indique cuenta y referencia; para crédito indique plazo y revise vencimiento.','Si es mercancía, vincule artículos existentes del Kardex y concilie cantidades y costos. Para servicios, gastos o activos, seleccione la cuenta de débito específica.','Revise el asiento previo y neto a cancelar; pulse «Guardar Compra y Generar Asientos».'],warning:'La fecha de abono en cuenta no es la fecha de vencimiento. En crédito se registra el reconocimiento del pasivo; los pagos posteriores se registran en CxP.'},
+{title:'Acciones de cada documento',steps:['«Soportes» abre el expediente documental.','«Pagar» registra pago parcial o total de una compra a crédito.','«ND» inicia una nota de débito vinculada.','«Devolver» inicia la nota de crédito y devolución física de mercancía; para compras de contado el botón aparece como «NC · saldo a favor» y registra el crédito a favor del proveedor, sin reembolso automático. «NC servicio» corresponde a servicios imputados a costos/gastos, sin movimiento de Kardex.','«Anular» solicita la anulación con contra-asiento y análisis de dependencias. Solo se habilita cuando se puede localizar el asiento contable de origen.','«Anticipos a proveedores» permite consultar y gestionar anticipos sin crear facturas ficticias.'],warning:'No duplique pagos ni notas correctivas. Vincule cada nota al documento original.'},
+{title:'Exportar e imprimir',steps:['«Descargar PDF Oficial» genera el Libro de Compras.','«Imprimir Libro» imprime el informe visible.','«Descargar TXT IVA» genera el archivo para el Portal Fiscal SENIAT. Revise período, correlativos, fechas, RIF y totales.']}]},
+cxp:{title:'Cuentas por Pagar',intro:'Seguimiento de facturas a crédito, vencimientos y pagos a proveedores.',sections:[
+{title:'Buscar obligaciones',steps:['Use el buscador por proveedor, RIF o factura.','Revise vencimiento, importe original, pagos, notas de crédito, anticipos aplicados y saldo pendiente.','Consulte «Exposición cambiaria de cuentas por pagar», «Antigüedad de cartera» y «Alertas de vencimiento» para analizar saldos, antigüedad y vencimientos.']},
+{title:'Registrar pago de factura',steps:['Pulse «Registrar pago» en la obligación correcta. «Historial» despliega u oculta los pagos anteriores, tasas, referencias, asientos y ajustes fiscales propuestos. No seleccione otra factura del mismo proveedor por similitud de importe.','Indique fecha efectiva, importe, moneda, tasa BCV, medio, cuenta de tesorería y referencia solicitada.','Revise saldo pendiente y asiento propuesto.','Confirme y compruebe el pago en el historial. Registre cada desembolso real por separado.']},
+{title:'Anticipos aplicados',steps:['La columna «Anticipos aplicados USD» muestra anticipos de proveedor ya imputados a la obligación.','La gestión y registro del anticipo se realiza desde «Anticipos proveedor» en el Libro de Compras.','Compruebe que el importe aplicado corresponda a ese proveedor y documento antes de considerar reducido el saldo.']},
+{title:'Historial',steps:['Pulse «Historial» en la factura para desplegar u ocultar fechas, importes, tasas, medios, referencias, asientos y ajustes fiscales propuestos.','Revise las notas de crédito aplicadas y el saldo restante.','Compruebe que cada pago se haya registrado una sola vez.']}]},
+ventas:{title:'Libro de Ventas',intro:'Registro, consulta, corrección y exportación de operaciones de venta.',sections:[
+{title:'Consultar ventas',steps:['Busque por RIF, cliente o número de factura.','Aplique el período mensual.','Revise por separado comprobantes de venta y reportes Z disponibles.']},
+{title:'Registrar venta',steps:['Abra el formulario de nueva venta y complete datos del comprobante y cliente.','Registre fecha, tipo y número de documento, bases, exentos, alícuotas, impuestos y total.','Vincule artículos y cantidades de inventario cuando corresponda.','Seleccione condición y medio de cobro; complete la referencia exigida.','Revise cálculo fiscal y asiento antes de confirmar.']},
+{title:'Corte Z y notas correctivas',steps:['Pulse «Registrar Reporte Z» para registrar el cierre diario de la máquina fiscal; compruebe fecha, número y totales.','Vincule notas de crédito y débito al comprobante original y describa la causa real.','Si hay inventario, revise devolución y conciliación de Kardex.'],warning:'No altere una factura emitida para ocultar una corrección. Use el documento correctivo correspondiente.'},
+{title:'Exportar e imprimir',steps:['«Exportar CSV» descarga registros filtrados y reportes Z incluidos.','«Registrar Venta» abre el registro de un comprobante individual.','«Registrar Reporte Z» registra el cierre diario de la máquina fiscal. «Soportes» abre los documentos adjuntos; «Cobrar» registra un cobro parcial o total de una factura a crédito; «NC» y «ND» inician documentos correctivos vinculados a la factura; «Anular» solicita la anulación con contra-asiento y análisis de dependencias.','En el flujo de IVA, «Usar Reporte Z» toma los datos del cierre Z; «Usar ventas individuales» usa los comprobantes individuales.','«Descargar PDF Oficial» genera el Libro de Ventas.','«Imprimir Libro» abre la impresión. Revise período y totales.']}]},
+cxc:{title:'Cuentas por Cobrar',intro:'Control de facturas de clientes, cobros parciales y saldos pendientes.',sections:[
+{title:'Buscar y revisar saldos',steps:['Busque por cliente, RIF o número de factura.','Revise importe original, cobros aplicados, notas de crédito y saldo pendiente.','Consulte «Exposición cambiaria de cuentas por cobrar», «Antigüedad de cartera» y «Alertas de vencimiento» para analizar saldos y vencimientos.','Revise la columna de vencimiento y las marcas de facturas vencidas.']},
+{title:'Registrar un cobro',steps:['Seleccione la factura correcta y confirme el saldo.','Pulse «Registrar cobro» en la factura correcta. «Historial» despliega u oculta los cobros anteriores, sus tasas, referencias, asientos y ajustes fiscales propuestos.','Indique fecha efectiva, importe recibido, moneda, medio, cuenta de tesorería, tasa BCV y referencia.','Confirme y verifique asiento y saldo remanente.','Para cobros parciales, registre cada recepción real por separado.']},
+{title:'Historial de cobros',steps:['Pulse «Historial» en la factura para desplegar u ocultar los cobros anteriores.','Revise fecha, importe en Bs. y USD, tasa BCV, medio, referencia y asiento asociado.','Compruebe el saldo pendiente y que cada recepción real se haya registrado una sola vez.']}]},
+inventario:{title:'Inventario',intro:'Administración de artículos, existencias, costos, precios y movimientos de Kardex.',sections:[
+{title:'Buscar y consultar artículos',steps:['Use filtros y buscador por código, nombre o categoría disponibles.','Abra el artículo para revisar existencia, unidad, costo promedio y precios.','Compruebe empresa activa y moneda de visualización.']},
+{title:'Crear o editar artículos',steps:['«Crear Artículo» abre el alta de un artículo. Complete código, descripción, categoría, unidad, tratamiento fiscal, costos y precios solicitados.','Revise que el código sea único y que los precios correspondan a la estrategia comercial.','Guarde y confirme que aparezca en el listado. Para editar, abra el artículo y cambie los datos permitidos.']},
+{title:'Importar inventario',steps:['Descargue la plantilla disponible y respete encabezados y tipos de datos.','Complete los registros sin alterar columnas requeridas.','Seleccione el archivo y revise previsualización, errores y duplicados.','Confirme solo después de verificar empresa, cantidades, moneda y costos.']},
+{title:'Registrar movimientos y revisar Kardex',steps:['«Nuevo Movimiento» abre el registro de una entrada, salida o ajuste. Seleccione artículo y tipo de movimiento.','«Importar movimientos» abre el importador de movimientos; revise la previsualización antes de confirmar.','Indique fecha, cantidad, costo y documento de origen.','Revise existencia resultante y movimiento en Kardex.','«Corregir» permite iniciar la corrección disponible para el registro seleccionado; identifique el movimiento de origen y conserve trazabilidad.','«Herramientas contables» abre las herramientas contables relacionadas con inventario.','«Catálogo de Existencias» consulta artículos y existencias; «Kardex de Movimientos» consulta el historial de movimientos.','«Imprimir» imprime la vista del inventario.']},
+{title:'Tasa BCV, moneda y precios',steps:['El selector de moneda cambia la presentación, no el valor histórico.','Para valorar un importe histórico use la tasa y fecha del movimiento.','Revise precios calculados y etiquetas comerciales antes de utilizarlos.'],warning:'No cree existencias ficticias ni duplique entradas que ya provienen de compras.'}]},
+'activos-fijos':{title:'Activos Fijos',intro:'Registro y depreciación financiera de bienes capitalizados.',sections:[
+{title:'Registrar un activo',steps:['Seleccione una línea de adquisición ya contabilizada en una cuenta de Propiedades, Planta y Equipo (grupo 1.2).','Vincule esa línea; el módulo no debe duplicar el asiento de compra.','Complete descripción, fecha disponible para uso, vida útil, valor residual y cuentas de depreciación.','Pulse «Registrar activo» para guardar el alta. La aplicación vincula el bien con el asiento de adquisición existente y no duplica la compra.']},
+{title:'Calcular y revisar depreciación',steps:['Revise el activo, su base depreciable, vida útil y fecha disponible para uso.','Verifique que el activo esté reconocido y disponible para uso antes de su depreciación.','Al cerrar cada período contable, SICOVEN calcula los meses pendientes de cada activo y genera los asientos duales en Bs. y USD, confirmándolos en SQLite. Los períodos ya contabilizados no se duplican; si queda depreciación pendiente dentro de un período cerrado, se exige reapertura formal.','Compruebe el asiento generado en Libro Diario y los saldos del activo y depreciación acumulada.'],warning:'El flujo actual corresponde a depreciación financiera lineal; no lo use automáticamente como deducción fiscal. Los terrenos quedan excluidos.'},
+{title:'Consultar',steps:['Localice el bien en el listado.','Revise costo inicial, depreciación acumulada, valor neto, vida útil y estado.','Consulte asiento de origen y asientos periódicos.']}]},
+'iva-declaraciones':{title:'IVA y Declaraciones',intro:'Preparación y control del período fiscal de IVA, declaración, presentación y pago.',sections:[
+{title:'Seleccionar período y preparar borrador',steps:['Seleccione el «Período mensual».','En la base de ventas elija «Usar Reporte Z» o «Usar ventas individuales», según el origen real de las operaciones.','Revise comprobantes de compras, ventas, débitos, créditos y retenciones incluidos.','Actualice o regenere el borrador cuando cambien los libros fuente.','Compruebe bases, alícuotas, débitos, créditos, retenciones y saldo.']},
+{title:'Registrar presentación',steps:['Indique fecha efectiva de presentación.','Ingrese tasa BCV de presentación cuando se solicite y verifique el historial aplicable.','Introduzca número oficial de declaración.','Registre la presentación solo cuando período y borrador estén conciliados.']},
+{title:'Registrar pago',steps:['Ingrese importe efectivamente pagado en bolívares.','Complete referencia y tasa BCV del pago.','Seleccione la cuenta de tesorería requerida.','Confirme y revise el evento en el historial.']},
+{title:'Historial y correcciones',steps:['Revise eventos de preparación, presentación, pago y reversión.','Si el borrador quedó desactualizado, regenérelo y revise antes de presentar.','Use reversión solo cuando corresponda y conserve evidencia.'],warning:'No registre presentación ni pago que no hayan ocurrido. Número oficial y referencias deben coincidir con el comprobante SENIAT.'}]},
+'ret-iva':{title:'Retenciones de IVA',intro:'Consulta de comprobantes, control de entrega y preparación de archivos SENIAT.',sections:[
+{title:'Cambiar sección y filtrar',steps:['Use «Comprobantes de retención», «Declaraciones quincenales» y «Rectificaciones IVA» para cambiar de vista.','Seleccione período fiscal y busque por comprobante, proveedor o factura.','Revise estados «Pendiente de entrega», «Entregado» y alertas de revisión.']},
+{title:'Previsualizar y exportar',steps:['Pulse «Previsualizar TXT» para mostrar u ocultar el contenido del archivo. «Descargar Archivo TXT SENIAT» genera el archivo cuando está habilitado. «Descargar» guarda el archivo preparado; «Ver» abre el detalle del comprobante.','Si hay corrección fiscal pendiente, la previsualización puede quedar bloqueada hasta resolverla.','Use la acción de descarga para guardar el archivo.','Compare el archivo con comprobantes y diseño oficial vigente antes de transmitirlo.']},
+{title:'Consultar e imprimir comprobante',steps:['Localice el comprobante en la tabla.','Pulse «Ver e imprimir comprobante» para abrir el detalle.','Registre fecha de entrega solo cuando se haya entregado efectivamente.'],warning:'Las alertas de plazo requieren revisar feriados y calendario oficial antes de concluir incumplimiento.'}]},
+'ret-islr':{title:'Retenciones de ISLR',intro:'Consulta de retenciones, comprobantes y exportación del archivo SENIAT.',sections:[
+{title:'Buscar y revisar operaciones',steps:['Seleccione período fiscal.','Busque por comprobante, beneficiario, factura o concepto.','Revise concepto, base, porcentaje, importe retenido y estado de entrega.']},
+{title:'Previsualizar y descargar',steps:['Pulse «Previsualizar XML» para mostrar u ocultar el contenido XML.','Resuelva correcciones fiscales pendientes antes de generar el archivo.','Pulse «TXT ISLR» o «Descargar versión TXT» para obtener el archivo de texto. «Descargar XML SENIAT» genera el archivo XML cuando corresponda; «Descargar XML» guarda el XML y «Ver» abre el detalle del comprobante.']},
+{title:'Ver e imprimir comprobante',steps:['Localice la operación y pulse «Ver e Imprimir Comprobante Oficial».','Compruebe agente, beneficiario, concepto, fecha, base, tarifa e importe retenido.','Registre entrega solo después de realizarla.'],warning:'La tarifa depende del concepto y la normativa aplicable. No copie porcentajes de otra operación.'}]},
+catalogo:{title:'Plan de Cuentas',intro:'Consulta, creación y mantenimiento del catálogo contable.',sections:[
+{title:'Buscar y consultar cuentas',steps:['Use «Buscar por código o denominación».','Revise código, nombre, clasificación, naturaleza y si admite movimientos.','Antes de crear, compruebe que no exista una cuenta equivalente.']},
+{title:'Crear una cuenta',steps:['Pulse «Nueva Cuenta» para abrir el formulario de alta.','Ingrese código único respetando la jerarquía.','Escriba denominación clara y seleccione clasificación principal.','Marque cuenta de movimiento solo cuando corresponda al nivel de imputación.','Guarde y confirme que aparezca correctamente.']},
+{title:'Editar o eliminar',steps:['Pulse «Editar» para cargar datos y realizar cambios permitidos. «Cancelar» abandona la edición sin guardar los cambios.','Antes de eliminar, revise si existen asientos, saldos o vínculos.','Si la cuenta tiene historia, prefiera inactivación o reclasificación disponible.'],warning:'No elimine cuentas utilizadas para ocultar movimientos o alterar balances históricos.'}]},
+reversiones:{title:'Reversiones, Cierres y Correcciones',intro:'Centro para corregir operaciones y revisar efectos cruzados con trazabilidad.',sections:[
+{title:'Localizar el registro original',steps:['Busque asiento, venta, compra, Kardex, banco, cobro, pago, proveedor, cliente o artículo.','Seleccione el registro y revise fecha, documento, asiento y dependencias.','Elija la acción compatible con el tipo y estado del documento.']},
+{title:'Notas de crédito y débito',steps:['Complete fecha, número, control, base imponible, exento, medio de emisión y motivo.','Explique el motivo con el detalle requerido y confirme coincidencia del medio cuando el formulario lo exija.','En ND de proveedor, complete causa económica, cuentas, base, IVA y confirmaciones fiscales.','Revise documento y asientos antes de registrar.']},
+{title:'Devolución y Kardex',steps:['Use «Abrir devolución y conciliación de Kardex» para iniciar una devolución de proveedor o «Abrir NC y devolución de inventario» para una venta. Seleccione el movimiento o factura original.','Use «+ Agregar artículo» para añadir cada producto devuelto y «Quitar» para eliminar una línea incorrecta. Indique cantidades realmente devueltas.','Indique fecha, número de nota, control y motivo.','Confirme solo cuando artículos, cantidades y documento fiscal estén conciliados.','Revise movimiento de inventario y asiento relacionado.']},
+{title:'Reversión y validación cruzada',steps:['Use «Abrir reversión del asiento vinculado» para iniciar la ruta del asiento seleccionado. Use «Abrir reversión y validar efectos cruzados» cuando la operación afecte más de un módulo. Revise el original antes de continuar.','Revise dependencias contables, fiscales, de inventario y tesorería. «Consultar asiento» abre el asiento relacionado cuando existe. «Documentar actuación» permite registrar la decisión, referencia externa y explicación del seguimiento de una incidencia.','Complete campos obligatorios y confirme la acción compatible.','Use «Cerrar asistente» para salir sin confirmar una acción pendiente. «Cancelar» abandona el formulario de documentación sin registrar el evento. Compruebe asiento inverso y estados en módulos relacionados.'],warning:'No use reversión genérica para sustituir una nota fiscal, devolución física o reembolso.'}]},
+config:{title:'Configuración',intro:'Parámetros de empresa, políticas, cierres, respaldos y opciones que afectan los demás módulos.',sections:[
+{title:'Datos de la empresa e historial',steps:['Revise RIF, razón social, nombre comercial, dirección, teléfono y correo de la empresa activa.','Seleccione la calificación SENIAT correcta y documente la notificación expresa cuando corresponda.','Configure la condición de agente de retención IVA según la condición real y la fecha de vigencia.','Guarde los cambios y compruebe que correspondan a la entidad activa.','Pulse «Ver historial de rectificaciones» para desplegar las modificaciones del perfil; «Ocultar historial» cierra esa consulta.']},
+{title:'Parámetros fiscales y comerciales',steps:['Configure retención IVA por defecto solo como parámetro orientativo cuando corresponda.','Revise las etiquetas comerciales Precio_1 a Precio_4; cambiar sus nombres no cambia los campos internos de importación.','Configure la estrategia predeterminada de inventario: método, base, márgenes, diferencial cambiario y tasas de referencia.','Compruebe que los valores predeterminados no sustituyan la revisión individual de cada operación.']},
+{title:'Moneda funcional y convertibilidad',steps:['Documente entorno económico, factores de precios, costos, financiación y retención de efectivo.','Registre conclusión profesional, responsables y referencias de evidencia.','En evaluación de convertibilidad indique fecha, propósito, moneda, monto, mecanismo legal, accesibilidad, plazo, montos disponibles y tasas.','Complete metodología, evidencia, responsable y aprobación cuando corresponda.']},
+{title:'Bloqueo de fechas históricas y reapertura',steps:['En «Bloqueo de fechas históricas», seleccione la fecha límite hasta la que se impedirán nuevas operaciones retroactivas.','Pulse «Bloquear hasta la fecha» para crear el bloqueo inicial; si ya existe uno, «Actualizar bloqueo» cambia la fecha límite.','Para reabrir, indique el alcance permitido y escriba un motivo de al menos 10 caracteres.','Pulse «Autorizar y registrar reapertura» solo después de revisar la confirmación: la acción queda asentada en la bitácora inmutable.','Si existe un cierre anual activo, la reapertura revierte los dos asientos enlazados de cierre y apertura mediante contra-asientos; no borra el historial.'],warning:'No use el bloqueo ni la reapertura como prueba. Confirme primero el período, la empresa y la autorización documental.'},
+{title:'Ciclo contable anual',steps:['Indique período de cierre, fecha de apertura, tasa BCV histórica de cierre, tasa BCV histórica de apertura y cuenta de resultados acumulados cuando corresponda.','Pulse «Preparar vista previa de cierre y apertura» para generar los borradores y revisar ambas listas de líneas; esta acción todavía no contabiliza.','Revise saldos, cuentas y tasas de ambos asientos. La vista previa incorpora las depreciaciones pendientes.','Pulse «Ejecutar cierre anual y apertura» únicamente después de validar los dos borradores y las tasas BCV; SICOVEN contabiliza los asientos en SQLite.','Compruebe ambos asientos en Libro Diario y el período habilitado.'],warning:'No ejecute el ciclo anual sin revisar la vista previa, las tasas históricas y la cuenta de resultados acumulados.'},
+{title:'Importación de maestros',steps:['Pulse «Abrir importador universal» para abrir el asistente de importación.','Seleccione archivo JSON, CSV, TSV, TXT o Excel compatible, la empresa destino y revise el diagnóstico y la vista previa.','El importador universal admite maestros de datos; ventas, compras, movimientos históricos, CxC/CxP, cierres y demás colecciones quedan en diagnóstico y no se importan desde este flujo.','Confirme la importación solo después de revisar duplicados, correspondencias y validaciones.']},
+{title:'Respaldos y restauración',steps:['En escritorio, «Crear Respaldo Global Completo» crea y verifica un respaldo de la base de control, bases SQLite de empresas y documentos.','«Restaurar Respaldo Global» reemplaza esos datos por el respaldo verificado y crea un snapshot de retorno antes del cambio; confirme solo si eligió el archivo correcto.','«Descargar Respaldo JSON Completo» exporta un respaldo JSON. «Restaurar desde Archivo JSON» selecciona un archivo y reemplaza las empresas y datos contables actuales por el contenido validado.','Después de una restauración global confirmada, SICOVEN se recarga para abrir los datos restaurados.'],warning:'Una restauración reemplaza información operativa. Compruebe fecha, empresa y contenido del respaldo y conserve otra copia antes de ejecutarla.'},
+{title:'Reset de fábrica',steps:['«Reset de fábrica: borrar datos operativos» elimina todas las empresas y sus bases SQLite locales, asientos, compras, ventas, inventario, retenciones, conciliaciones y demás datos operativos.','La acción conserva usuarios, licencia y auditoría general; exige dos confirmaciones y luego recarga SICOVEN.','No confunda el reset de fábrica con descargar un respaldo o cambiar la empresa activa.'],warning:'OPERACIÓN IRREVERSIBLE. Cree y verifique un respaldo global antes de continuar. No pulse este botón para limpiar datos de prueba en una empresa real.'},
+{title:'Usuarios, empresas y entregas',steps:['Use el selector de empresa para cambiar la entidad activa y verifique siempre el RIF antes de registrar.','«Nueva Empresa» inicia el alta de otra entidad.','«Usuarios» abre administración de usuarios cuando el rol lo permite.','Use «Entregar SQLite» o «Entregar JSON» en la barra superior para exportar la empresa activa de forma individual.','Revise que los parámetros globales y los datos de la empresa correspondan al ejercicio que está trabajando.']}]}
 };
-
-const MODULE_HELP: Record<string, { title: string; intro: string; items: HelpItem[] }> = {
-  diario: {
-    title: 'Libro Diario',
-    intro: 'Orientación para registrar, consultar y revisar asientos contables.',
-    items: [
-      { question: '¿Cómo registro un asiento contable?', answer: 'Abra Libro Diario y utilice la opción de nuevo asiento. Identifique la fecha y el concepto, agregue las cuentas y sus importes, y compruebe que el total del Debe coincida con el total del Haber antes de guardar. Revise que las cuentas y el período correspondan a la operación real.', kind: 'guide' },
-      { question: '¿Cómo corrijo un asiento que ya fue contabilizado?', answer: 'Localice el asiento en Libro Diario y revise su fecha, cuentas, documentos relacionados y si pertenece a un período cerrado. No altere silenciosamente el registro original: la corrección debe conservar la trazabilidad y reflejar el efecto contable que corresponda. Utilice la función de corrección o reversión disponible en la versión instalada; si no existe una opción adecuada, no improvise una modificación directa de la base de datos.', kind: 'warning' },
-      { question: '¿Puedo borrar un asiento de un período cerrado?', answer: 'No debe eliminarse ni modificarse sin dejar rastro. El tratamiento depende de la naturaleza del error, la fecha en que se detectó y las normas aplicables al período. Una corrección trazable o un ajuste en el período que corresponda suele ser distinto de borrar el registro original. No se debe atribuir una prohibición específica a VEN-NIF sin identificar la norma y el caso concreto.', kind: 'normative' }
-    ]
-  },
-  mayor: {
-    title: 'Libro Mayor',
-    intro: 'Consulte movimientos, saldos y composición de cada cuenta.',
-    items: [
-      { question: '¿Cómo consulto los movimientos de una cuenta?', answer: 'Abra Libro Mayor, seleccione la cuenta y delimite el período. Revise los saldos iniciales, débitos, créditos y saldo final, y utilice el detalle del movimiento para rastrear su asiento de origen.', kind: 'guide' },
-      { question: '¿Por qué el saldo del Mayor no coincide con el balance?', answer: 'Compruebe que ambos informes utilicen la misma empresa, período, moneda y criterios de inclusión. Verifique también que no existan asientos pendientes, fechas fuera del rango o cuentas con clasificación incorrecta. No ajuste cifras manualmente para forzar una coincidencia: identifique primero la causa.', kind: 'warning' }
-    ]
-  },
-  balances: {
-    title: 'Balances y estados financieros',
-    intro: 'Guía para preparar, revisar y presentar información financiera.',
-    items: [
-      { question: '¿Qué debo revisar antes de emitir estados financieros?', answer: 'Confirme el período, que los asientos estén completos, que los saldos cuadren, que las cuentas estén clasificadas correctamente y que se hayan evaluado los ajustes necesarios. Revise políticas contables, moneda funcional, inflación y revelaciones que resulten aplicables a la entidad.', kind: 'guide' },
-      { question: '¿Puedo cambiar cifras directamente en un estado financiero?', answer: 'Los estados deben derivarse de los registros y ajustes contables, no de cambios manuales que oculten diferencias. Corrija el asiento o proceso de origen y vuelva a generar el informe. Las reclasificaciones y ajustes deben quedar sustentados y trazables.', kind: 'warning' }
-    ]
-  },
-  tesoreria: {
-    title: 'Tesorería',
-    intro: 'Orientación para administrar fondos, cuentas y movimientos de tesorería.',
-    items: [
-      { question: '¿Cómo registro un ingreso o egreso?', answer: 'Seleccione la cuenta de tesorería correspondiente, indique fecha, importe, moneda, concepto y contraparte cuando aplique. Antes de confirmar, compruebe que el movimiento represente una entrada o salida real y que no esté registrado previamente.', kind: 'guide' },
-      { question: '¿Qué hago si registré un pago en la cuenta bancaria equivocada?', answer: 'Localice el movimiento y verifique si ya fue conciliado o vinculado a otro registro. Corrija mediante la función disponible, conservando el historial y evitando duplicar el pago. Si el movimiento ya produjo efectos en otros módulos, revise esas relaciones antes de corregir.', kind: 'warning' }
-    ]
-  },
-  conciliacion: {
-    title: 'Conciliación bancaria',
-    intro: 'Compare los registros contables con los movimientos informados por el banco.',
-    items: [
-      { question: '¿Cómo comienzo una conciliación?', answer: 'Seleccione la cuenta bancaria y el período, indique el saldo del estado de cuenta y compare cada movimiento bancario con su registro contable. Marque coincidencias y analice por separado depósitos en tránsito, cheques pendientes, comisiones y diferencias.', kind: 'guide' },
-      { question: '¿Debo forzar la conciliación cuando existe una diferencia?', answer: 'No. Mantenga identificada la diferencia hasta determinar su causa. Puede deberse a fechas de corte, movimientos no registrados, duplicados, comisiones o errores de importe. Registre el ajuste que corresponda y conserve la explicación de la diferencia.', kind: 'warning' }
-    ]
-  },
-  compras: {
-    title: 'Libro de Compras',
-    intro: 'Registro y consulta de facturas, notas y operaciones de compra.',
-    items: [
-      { question: '¿Cómo registro una factura de compra?', answer: 'Ingrese los datos del proveedor y del comprobante, fecha, bases imponibles, impuestos, retenciones si corresponden y total. Compruebe la consistencia aritmética y el tratamiento fiscal según la operación y la condición del contribuyente.', kind: 'guide' },
-      { question: '¿Puedo modificar una compra después de declararla?', answer: 'Primero determine si la operación fue incluida en un libro, declaración, retención, pago o asiento. No cambie el registro como si esos efectos no existieran. Utilice el mecanismo de corrección que corresponda y revise los períodos y obligaciones relacionados. El tratamiento fiscal concreto debe validarse con la normativa vigente.', kind: 'normative' }
-    ]
-  },
-  cxp: {
-    title: 'Cuentas por pagar',
-    intro: 'Seguimiento de obligaciones con proveedores y sus pagos.',
-    items: [
-      { question: '¿Cómo registro un abono a un proveedor?', answer: 'Localice la obligación, verifique su saldo y aplique el pago indicando fecha, importe, cuenta de tesorería y referencia. Confirme que el abono no se haya aplicado anteriormente y que la moneda sea consistente con la obligación.', kind: 'guide' },
-      { question: '¿Qué hago si pagué dos veces una factura?', answer: 'Revise ambos movimientos bancarios y la aplicación de pagos. No elimine uno sin comprobar si realmente hubo una segunda salida de fondos. Registre la situación como corresponda (por ejemplo, anticipo o saldo a favor, si procede) y conserve la trazabilidad.', kind: 'warning' }
-    ]
-  },
-  ventas: {
-    title: 'Libro de Ventas',
-    intro: 'Registro y control de comprobantes y operaciones de venta.',
-    items: [
-      { question: '¿Qué datos debo verificar al registrar una venta?', answer: 'Revise identificación del cliente cuando aplique, fecha, número y tipo de comprobante, conceptos, bases imponibles, alícuotas, exenciones, retenciones y total. Asegúrese de que el registro corresponda al comprobante efectivamente emitido.', kind: 'guide' },
-      { question: '¿Cómo corrijo una venta ya emitida?', answer: 'Identifique el comprobante y sus efectos contables y fiscales. La solución puede requerir una nota de crédito, débito u otro procedimiento permitido según el motivo y la normativa vigente. No altere el comprobante original ni genere otro documento sin verificar la secuencia y el tratamiento fiscal aplicable.', kind: 'normative' }
-    ]
-  },
-  cxc: {
-    title: 'Cuentas por cobrar',
-    intro: 'Control de saldos de clientes, cobros y anticipos.',
-    items: [
-      { question: '¿Cómo registro un cobro parcial?', answer: 'Localice la cuenta por cobrar, compruebe el saldo pendiente y registre el importe recibido, fecha, medio y cuenta de destino. Aplique el cobro a la factura correcta y revise el saldo remanente.', kind: 'guide' },
-      { question: '¿Qué hago con un cobro recibido sin identificar?', answer: 'Registre y mantenga identificada la recepción según las opciones disponibles, sin aplicarla arbitrariamente a una factura. Investigue la referencia y la contraparte; luego aplique el importe cuando exista información suficiente.', kind: 'warning' }
-    ]
-  },
-  inventario: {
-    title: 'Inventario',
-    intro: 'Control de existencias, costos y movimientos de inventario.',
-    items: [
-      { question: '¿Cómo registro una entrada o salida de inventario?', answer: 'Seleccione el artículo y el tipo de movimiento, indique fecha, cantidad, costo o referencia de origen y verifique el efecto sobre las existencias. Compruebe que el movimiento corresponda a una compra, venta, devolución, traslado o ajuste real.', kind: 'guide' },
-      { question: '¿Puedo cambiar el costo de un artículo con movimientos históricos?', answer: 'No sustituya el costo histórico sin analizar sus efectos. Revise el método de valoración, las capas o movimientos que originaron el saldo y el impacto en costo de ventas y estados financieros. Corrija el origen del error mediante un ajuste trazable.', kind: 'warning' }
-    ]
-  },
-  'activos-fijos': {
-    title: 'Activos fijos',
-    intro: 'Registro de bienes capitalizados y depreciación financiera vinculada al Libro Diario.',
-    items: [
-      { question: '¿Cómo registro un activo?', answer: 'Seleccione una línea de adquisición que ya esté contabilizada en una cuenta de Propiedades, Planta y Equipos (1.2). El registro del activo enlaza esa línea y no crea un segundo asiento de compra. Complete la fecha en que estuvo disponible para uso, la vida útil, el estimado de valor residual y las cuentas de depreciación.', kind: 'guide' },
-      { question: '¿Cómo se calcula la depreciación?', answer: 'La primera etapa utiliza el método lineal financiero para bienes depreciables, prorrateado por los días exactos de disponibilidad para uso y con ajuste de redondeo en el período final. Cada período genera un asiento en Libro Diario en Bs. y USD. Los terrenos quedan excluidos. Revise vida útil, residual y patrón de consumo antes de contabilizar.', kind: 'guide' },
-      { question: '¿El módulo calcula depreciación fiscal o bajas de activos?', answer: 'Todavía no. La depreciación fiscal, bajas/ventas, deterioro, revaluaciones y efectos de inflación requieren flujos y políticas separados. No utilice el cálculo financiero como deducción fiscal ni registre una baja manual sin el procedimiento contable correspondiente.', kind: 'warning' }
-    ]
-  },
-  'ret-iva': {
-    title: 'Retenciones de IVA',
-    intro: 'Ayuda para revisar comprobantes, períodos y archivos de retenciones.',
-    items: [
-      { question: '¿Qué debo comprobar antes de generar el archivo de retenciones?', answer: 'Verifique el período, los comprobantes incluidos, identificación fiscal, fechas, bases, alícuotas, montos retenidos y totales. Compare el resultado con los comprobantes y con el diseño oficial vigente exigido por el SENIAT antes de transmitirlo.', kind: 'guide' },
-      { question: '¿Puedo corregir una retención después de entregar la declaración?', answer: 'Determine primero qué comprobante y período fueron afectados y qué mecanismo de rectificación admite la normativa vigente. No suponga que basta con editar el archivo local: revise los efectos en el libro, la declaración y el comprobante entregado.', kind: 'normative' }
-    ]
-  },
-  'ret-islr': {
-    title: 'Retenciones de ISLR',
-    intro: 'Orientación para registrar, consultar y preparar retenciones de ISLR.',
-    items: [
-      { question: '¿Cómo determino si una operación está sujeta a retención?', answer: 'Identifique la naturaleza del pago, el beneficiario, su condición fiscal, la base y el supuesto normativo aplicable. Consulte la providencia y tarifas vigentes para ese concepto; no aplique un porcentaje por analogía con otra operación.', kind: 'normative' },
-      { question: '¿Qué reviso antes de emitir un comprobante?', answer: 'Compruebe los datos del agente y beneficiario, concepto, fecha, base, porcentaje, monto retenido y período. Compare el comprobante con el registro de origen y conserve su referencia para futuras consultas.', kind: 'guide' }
-    ]
-  },
-  catalogo: {
-    title: 'Plan de Cuentas',
-    intro: 'Consulte y mantenga la estructura de cuentas contables.',
-    items: [
-      { question: '¿Cómo agrego una cuenta contable?', answer: 'Revise primero si existe una cuenta equivalente. Si necesita crearla, seleccione el nivel y la naturaleza adecuados, asigne un código único y una descripción clara, y compruebe que su clasificación sea coherente con la estructura contable de la entidad.', kind: 'guide' },
-      { question: '¿Puedo eliminar una cuenta que ya tiene movimientos?', answer: 'Antes de cualquier cambio, compruebe si la cuenta tiene asientos, saldos o informes relacionados. Una cuenta utilizada normalmente debe conservarse para mantener la historia; evalúe inactivarla o reclasificarla mediante un procedimiento trazable, en lugar de borrar sus antecedentes.', kind: 'warning' }
-    ]
-  },
-  reversiones: {
-    title: 'Reversiones, cierres y correcciones',
-    intro: 'Consulte las consecuencias de los cierres y cómo abordar errores con trazabilidad.',
-    items: [
-      { question: '¿Qué debo revisar antes de cerrar un período?', answer: 'Compruebe que los registros del período estén completos, que los auxiliares concilien con el Mayor, que se hayan revisado impuestos, inventario, tesorería y ajustes, y que los informes reflejen la información disponible. Realice una copia de seguridad antes de una operación de cierre cuando la función esté disponible.', kind: 'guide' },
-      { question: '¿Qué hago si detecto un error después del cierre?', answer: 'Identifique el período, el asiento o documento afectado y sus relaciones con impuestos, cobros, pagos e informes. Determine el tratamiento contable y fiscal aplicable y utilice el mecanismo de corrección trazable disponible. No borre el original ni reabra períodos sin evaluar las consecuencias.', kind: 'warning' },
-      { question: '¿Todo error obliga a reabrir el período?', answer: 'No necesariamente. La respuesta depende de la materialidad, naturaleza del error, fecha de detección, marco contable y reglas de presentación aplicables. Evalúe si corresponde corregir en el período actual, reexpresar información comparativa u otro tratamiento; no existe una respuesta única para todos los casos.', kind: 'normative' }
-    ]
-  },
-  inflacion: {
-    title: 'Inflación y REME',
-    intro: 'Ayuda para el proceso de reexpresión y revisión de efectos de inflación.',
-    items: [
-      { question: '¿Qué información debo revisar antes de ejecutar una reexpresión?', answer: 'Verifique el período, índices aplicables, fechas de origen de partidas, clasificación monetaria y no monetaria, saldos de apertura y movimientos. Confirme que los índices y criterios correspondan al marco contable y período evaluado.', kind: 'guide' },
-      { question: '¿Puedo cambiar un índice después de generar el REME?', answer: 'No sustituya el índice sin evaluar qué cálculos y estados dependen de él. Documente la fuente y vigencia, revise el impacto y vuelva a ejecutar el proceso controlado si corresponde, manteniendo evidencia de la versión utilizada.', kind: 'warning' }
-    ]
-  },
-  config: {
-    title: 'Configuración',
-    intro: 'Orientación para los datos de la entidad, ejercicios y parámetros del sistema.',
-    items: [
-      { question: '¿Qué debo configurar al crear una empresa?', answer: 'Revise razón social, RIF, domicilio, actividad, condición tributaria, ejercicio económico, moneda funcional y demás datos que utilicen los módulos. Una configuración incorrecta puede propagarse a libros, comprobantes e informes.', kind: 'guide' },
-      { question: '¿Puedo cambiar la moneda funcional cuando quiera?', answer: 'No es un simple cambio de visualización. La moneda funcional se determina según el entorno económico de la entidad y los criterios de la NIC 21; un cambio requiere sustento en un cambio de circunstancias económicas y tratamiento prospectivo cuando corresponda. La moneda de presentación es un concepto distinto.', kind: 'normative' }
-    ]
-  }
-};
-
-const FALLBACK_HELP: HelpItem[] = [
-  { question: '¿Cómo utilizo este módulo?', answer: 'Revise primero el propósito de cada sección, complete los datos de la operación real y compruebe los importes antes de guardar. Consulte esta ayuda cuando tenga dudas y verifique las relaciones con otros módulos.', kind: 'guide' },
-  { question: '¿Debo adjuntar documentos para continuar?', answer: 'Los adjuntos son opcionales en SICOVEN por regla general. Puede conservar soportes cuando sean útiles para justificar una operación; solo una obligación legal específica y aplicable podría exigirlos.', kind: 'warning' }
-];
-
-const kindLabel = (kind?: HelpItem['kind']) => kind === 'normative'
-  ? 'Criterio normativo'
-  : kind === 'warning' ? 'Precaución' : 'Cómo hacerlo';
 
 export const ModuleHelp: React.FC<{ moduleId: string }> = ({ moduleId }) => {
-  const [expanded, setExpanded] = useState<number | null>(0);
-  const module = MODULE_HELP[moduleId];
-  const items = module?.items ?? FALLBACK_HELP;
-  const title = module?.title ?? 'Ayuda del módulo';
-  const intro = module?.intro ?? 'Orientación práctica para trabajar en esta sección de SICOVEN.';
-
-  return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm no-print" aria-labelledby="module-help-title">
-      <div className="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-sky-50 to-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-sky-100 p-2.5 text-sky-700"><BookOpenCheck className="h-5 w-5" /></div>
-          <div>
-            <h2 id="module-help-title" className="text-base font-bold text-slate-900 sm:text-lg">Ayuda y preguntas frecuentes · {title}</h2>
-            <p className="mt-1 text-sm text-slate-600">{intro}</p>
-          </div>
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const guide = MODULE_GUIDES[moduleId];
+  useEffect(() => {
+    if (!open) return;
+    const firstButton = dialogRef.current?.querySelector<HTMLButtonElement>('button');
+    firstButton?.focus();
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleDialogKeys);
+    return () => {
+      window.removeEventListener('keydown', handleDialogKeys);
+      triggerRef.current?.focus();
+    };
+  }, [open]);
+  useEffect(() => { setExpanded(0); }, [moduleId]);
+  return <>
+    <div className="mb-4 flex justify-end no-print">
+      <button ref={triggerRef} type="button" onClick={() => { setExpanded(0); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}
+        className="inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-500">
+        <BookOpenCheck className="h-4 w-4" /> Instrucciones de Uso
+      </button>
+    </div>
+    {open && guide && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-2 sm:p-5 no-print" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="module-guide-title" className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <header className="flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-sky-50 to-white p-4 sm:p-5">
+          <div className="flex min-w-0 items-start gap-3"><span className="rounded-xl bg-sky-100 p-2.5 text-sky-700"><BookOpenCheck className="h-5 w-5" /></span><div className="min-w-0"><h2 id="module-guide-title" className="text-lg font-black text-slate-900 sm:text-xl">Instrucciones de Uso · {guide.title}</h2><p className="mt-1 text-sm text-slate-600">{guide.intro}</p></div></div>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar instrucciones" className="shrink-0 rounded-lg border border-slate-300 bg-white p-2 text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+        </header>
+        <div className="overflow-y-auto p-3 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500"><span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1"><Search className="h-3.5 w-3.5" /> Buscadores y filtros: refine resultados antes de ejecutar acciones.</span><span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1"><FileDown className="h-3.5 w-3.5" /> Exportar: revise período y empresa.</span><span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1"><Printer className="h-3.5 w-3.5" /> Imprimir: confirme vista previa y destino.</span></div>
+          <div className="space-y-3">{guide.sections.map((section,index) => { const isExpanded = expanded === index; return <article key={section.title} className="overflow-hidden rounded-xl border border-slate-200">
+            <button type="button" onClick={() => setExpanded(isExpanded ? -1 : index)} aria-expanded={isExpanded} className="flex w-full items-center justify-between gap-3 bg-slate-50 px-4 py-3 text-left hover:bg-slate-100">
+              <span className="flex min-w-0 items-center gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-black text-sky-800">{index+1}</span><span className="text-sm font-bold text-slate-800">{section.title}</span></span><ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isExpanded?'rotate-180':''}`} />
+            </button>
+            {isExpanded && <div className="space-y-3 border-t border-slate-100 p-4"><ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{section.steps.map((step,stepIndex)=><li key={stepIndex} className="pl-1">{step}</li>)}</ol>{section.warning && <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{section.warning}</p>}</div>}
+          </article>;})}</div>
+          <article className="mt-4 overflow-hidden rounded-xl border border-sky-200">
+            <div className="bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900">Controles generales de SICOVEN</div>
+            <div className="p-4">
+              <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                <li>«Empresa activa» en la barra superior abre el selector de empresas. Elija la entidad correcta y compruebe su RIF antes de registrar operaciones. «Crear Nueva Empresa» abre el formulario de alta.</li>
+                <li>«Bs.», «USD» y «Dual» cambian la moneda de presentación de los importes. No modifican los importes originales ni sustituyen la tasa histórica aplicable a cada operación.</li>
+                <li>«Entregar SQLite» exporta la base local de la empresa activa. «Entregar JSON» exporta sus datos en formato JSON. Compruebe la empresa seleccionada y guarde los respaldos en una ubicación segura.</li>
+                <li>«Usuarios» abre la administración de usuarios cuando el rol tiene permiso. Use «Cerrar sesión» para terminar la sesión de forma segura.</li>
+                <li>En el menú de módulos, seleccione el nombre del módulo para cambiar de pantalla. En móvil, «Abrir menú de módulos» despliega la navegación; en escritorio, las flechas desplazan la barra horizontal cuando sea necesario.</li>
+                <li>Si aparece el aviso de prueba gratuita, «Ver Planes y Pagos» abre la página de información comercial y licencias.</li>
+              </ol>
+            </div>
+          </article>
+          <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">Estas instrucciones describen las funciones disponibles en este módulo. Antes de confirmar, compruebe empresa activa, período, importes y documentos fuente. Las acciones contables y fiscales deben corresponder a operaciones reales y conservar su soporte.</p>
         </div>
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-sky-800">
-          <HelpCircle className="h-3.5 w-3.5" /> Ayuda del módulo
-        </span>
-      </div>
-      <div className="p-4 sm:p-5">
-        <div className="mt-3 space-y-2">
-          {items.map((item, index) => {
-            const isOpen = expanded === index;
-            return (
-              <article key={item.question} className="overflow-hidden rounded-xl border border-slate-200">
-                <button type="button" onClick={() => setExpanded(isOpen ? null : index)} aria-expanded={isOpen} className="flex w-full items-start justify-between gap-3 p-3.5 text-left transition hover:bg-slate-50">
-                  <span className="min-w-0">
-                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-sky-700">{kindLabel(item.kind)}</span>
-                    <span className="block text-sm font-semibold text-slate-800">{item.question}</span>
-                  </span>
-                  <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {isOpen && (
-                  <div className="border-t border-slate-100 bg-slate-50/70 px-3.5 py-3 text-sm leading-6 text-slate-700">
-                    {item.answer}
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
-        <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-500">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-          Las respuestas orientan el uso del sistema. La aplicación de VEN-NIF y normas tributarias depende de los hechos de cada operación y de la normativa vigente; SICOVEN no presenta una recomendación como prohibición legal sin fundamento específico. Los adjuntos y soportes no se convierten en trámites obligatorios por esta ayuda.
-        </p>
-      </div>
-    </section>
-  );
+        <footer className="flex justify-end border-t border-slate-200 bg-white p-3 sm:px-5"><button type="button" onClick={() => setOpen(false)} className="rounded-lg bg-slate-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700">Cerrar instrucciones</button></footer>
+      </section>
+    </div>}
+    {!guide && <span className="sr-only">No hay instrucciones definidas para este módulo.</span>}
+  </>;
 };
