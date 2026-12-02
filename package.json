@@ -1,7 +1,7 @@
 {
   "name": "sicoven-desktop",
   "private": true,
-  "version": "1.1.9",
+  "version": "1.1.10",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -97,5 +97,5 @@
       }
     ]
   },
-  "description": "SICOVEN 1.1.9 - Sistema Integrado de Control y Operaciones para Windows, con actualizaciones automáticas."
+  "description": "SICOVEN 1.1.10 - Sistema Integrado de Control y Operaciones para Windows, con actualizaciones automáticas."
 }

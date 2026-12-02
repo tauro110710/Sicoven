@@ -23,6 +23,7 @@ import { LoginScreen, AuthUser } from './components/LoginScreen';
 import { AdminUsers } from './components/AdminUsers';
 import { LicenseGate } from './components/LicenseGate';
 import { ModuleHelp } from './components/ModuleHelp';
+import { ModuleUsageInstructions } from './components/ModuleUsageInstructions';
 import { InventoryBcvGlobalSync } from './components/Inventario/InventoryBcvGlobalSync';
 import { IvaDeclaracionesView } from './components/Tributario/IvaDeclaracionesView';
 import { HistoricalVat31DiagnosticView } from './components/Tributario/HistoricalVat31DiagnosticView';
@@ -237,6 +238,7 @@ const AppContent: React.FC<{ auth: {token:string; user:AuthUser}; logout: () => 
       <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-hidden">
         {renderActiveTab()}
         <ModuleHelp moduleId={activeTab} />
+        <ModuleUsageInstructions moduleId={activeTab} />
       </main>
 
       {/* Footer (hidden on print) */}
