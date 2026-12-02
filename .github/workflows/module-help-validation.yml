@@ -1,0 +1,59 @@
+name: Validate SICOVEN module help
+
+on:
+  pull_request:
+    branches:
+      - feat/historical-accounting-reconstruction
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.*'
+      - '.github/workflows/module-help-validation.yml'
+  push:
+    branches:
+      - feat/module-usage-instructions
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: TypeScript, tests and renderer build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript validation
+        run: npm run check:types
+
+      - name: Automated tests
+        run: npm test
+
+      - name: Production renderer build
+        run: npm run build
+
+      - name: Build Windows installer
+        run: npm run dist
+
+      - name: Upload Windows installer
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SICOVEN-module-help-validation
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
