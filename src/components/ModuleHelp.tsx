@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BookOpenCheck, X, ChevronDown, AlertTriangle, Search, Printer, FileDown } from 'lucide-react';
 
 type GuideSection = { title: string; steps: string[]; warning?: string };
@@ -87,23 +87,50 @@ config:{title:'Configuración',intro:'Parámetros de empresa, políticas, cierre
 export const ModuleHelp: React.FC<{ moduleId: string }> = ({ moduleId }) => {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const guide = MODULE_GUIDES[moduleId];
   useEffect(() => {
     if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    const firstButton = dialogRef.current?.querySelector<HTMLButtonElement>('button');
+    firstButton?.focus();
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleDialogKeys);
+    return () => {
+      window.removeEventListener('keydown', handleDialogKeys);
+      triggerRef.current?.focus();
+    };
   }, [open]);
   useEffect(() => { setExpanded(0); }, [moduleId]);
   return <>
     <div className="mb-4 flex justify-end no-print">
-      <button type="button" onClick={() => { setExpanded(0); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}
+      <button ref={triggerRef} type="button" onClick={() => { setExpanded(0); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}
         className="inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-500">
         <BookOpenCheck className="h-4 w-4" /> Instrucciones de Uso
       </button>
     </div>
     {open && guide && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-2 sm:p-5 no-print" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="module-guide-title" className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="module-guide-title" className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-slate-200 bg-gradient-to-r from-sky-50 to-white p-4 sm:p-5">
           <div className="flex min-w-0 items-start gap-3"><span className="rounded-xl bg-sky-100 p-2.5 text-sky-700"><BookOpenCheck className="h-5 w-5" /></span><div className="min-w-0"><h2 id="module-guide-title" className="text-lg font-black text-slate-900 sm:text-xl">Instrucciones de Uso · {guide.title}</h2><p className="mt-1 text-sm text-slate-600">{guide.intro}</p></div></div>
           <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar instrucciones" className="shrink-0 rounded-lg border border-slate-300 bg-white p-2 text-slate-600 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -116,6 +143,19 @@ export const ModuleHelp: React.FC<{ moduleId: string }> = ({ moduleId }) => {
             </button>
             {isExpanded && <div className="space-y-3 border-t border-slate-100 p-4"><ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{section.steps.map((step,stepIndex)=><li key={stepIndex} className="pl-1">{step}</li>)}</ol>{section.warning && <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{section.warning}</p>}</div>}
           </article>;})}</div>
+          <article className="mt-4 overflow-hidden rounded-xl border border-sky-200">
+            <div className="bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900">Controles generales de SICOVEN</div>
+            <div className="p-4">
+              <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                <li>«Empresa activa» en la barra superior abre el selector de empresas. Elija la entidad correcta y compruebe su RIF antes de registrar operaciones. «Crear Nueva Empresa» abre el formulario de alta.</li>
+                <li>«Bs.», «USD» y «Dual» cambian la moneda de presentación de los importes. No modifican los importes originales ni sustituyen la tasa histórica aplicable a cada operación.</li>
+                <li>«Entregar SQLite» exporta la base local de la empresa activa. «Entregar JSON» exporta sus datos en formato JSON. Compruebe la empresa seleccionada y guarde los respaldos en una ubicación segura.</li>
+                <li>«Usuarios» abre la administración de usuarios cuando el rol tiene permiso. Use «Cerrar sesión» para terminar la sesión de forma segura.</li>
+                <li>En el menú de módulos, seleccione el nombre del módulo para cambiar de pantalla. En móvil, «Abrir menú de módulos» despliega la navegación; en escritorio, las flechas desplazan la barra horizontal cuando sea necesario.</li>
+                <li>Si aparece el aviso de prueba gratuita, «Ver Planes y Pagos» abre la página de información comercial y licencias.</li>
+              </ol>
+            </div>
+          </article>
           <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">Estas instrucciones describen las funciones disponibles en este módulo. Antes de confirmar, compruebe empresa activa, período, importes y documentos fuente. Las acciones contables y fiscales deben corresponder a operaciones reales y conservar su soporte.</p>
         </div>
         <footer className="flex justify-end border-t border-slate-200 bg-white p-3 sm:px-5"><button type="button" onClick={() => setOpen(false)} className="rounded-lg bg-slate-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700">Cerrar instrucciones</button></footer>
