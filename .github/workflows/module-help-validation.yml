@@ -34,6 +34,17 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Regenerate and validate the npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Preserve regenerated lockfile for repository update
+        uses: actions/upload-artifact@v4
+        with:
+          name: sicoven-generated-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Install locked dependencies
         run: npm ci
 
