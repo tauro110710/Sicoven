@@ -33,6 +33,7 @@ const verifyPassword = (password, salt, expected) => {
 const normalizeUsername = value => String(value || '').trim().toLowerCase();
 const Database = require('better-sqlite3');
 const { registerAccountingPersistenceHandler } = require('./accounting-persistence.cjs');
+const { createTelemetry } = require('./telemetry.cjs');
 const { createOperationReceiptIdentity, runIdempotentOperation, registerOperationIntentIpc } = require('./operation-receipts.cjs');
 const { registerPersistenceFlushIpc } = require('./persistence-flush-ipc.cjs');
 const { registerTenantMigrationPreflightIpc, registerTenantMigrationExecuteIpc } = require('./tenant-migration-preflight-ipc.cjs');
