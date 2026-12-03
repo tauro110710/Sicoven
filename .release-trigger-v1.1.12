@@ -1,2 +1,2 @@
 release SICOVEN v1.1.12 validated installer
-Retry release after correcting GitHub CLI shell to bash.
+Retry publication with Bash shell fixed.
