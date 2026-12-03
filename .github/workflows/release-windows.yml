@@ -270,9 +270,19 @@ jobs:
           if ($application.HasExited) {
             throw "SICOVEN se cerró durante el arranque de prueba. Código: $($application.ExitCode)"
           }
-          $database = Get-ChildItem -Path $env:APPDATA -Filter 'sicoven.sqlite' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          $databaseRoots = @($env:APPDATA, $env:LOCALAPPDATA) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+          $database = $null
+          foreach ($root in $databaseRoots) {
+            $database = Get-ChildItem -Path $root -Filter 'sicoven.sqlite' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($database) { break }
+          }
           if (-not $database) {
-            throw 'SICOVEN no creó su base de datos SQLite local durante el primer arranque.'
+            Write-Host 'No se localizó sicoven.sqlite. Diagnóstico de logs de inicio:'
+            foreach ($root in $databaseRoots) {
+              Get-ChildItem -Path $root -Filter 'sicoven-startup.log' -Recurse -File -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host (Get-Content -Raw $_.FullName) }
+            }
+            throw 'SICOVEN no creó su base de datos SQLite local durante el primer arranque; se imprimieron logs para identificar el motivo.'
           }
           & taskkill.exe /PID $application.Id /T /F | Out-Null
           Write-Host 'Instalación, app.asar, módulo SQLite nativo, creación de sicoven.sqlite y arranque verificados.'
