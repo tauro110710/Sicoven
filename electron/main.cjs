@@ -445,6 +445,7 @@ app.whenReady().then(async () => {
   try {
     const dataDir = app.getPath('userData');
     fs.mkdirSync(dataDir, { recursive: true });
+    void createTelemetry({ app, productCode: 'SICOVEN_DESKTOP' }).initialize();
     // Resolver cualquier journal pendiente antes de abrir o crear sicoven.sqlite.
     // Si la recuperación no puede demostrar un estado íntegro, el arranque se bloquea.
     recoverPendingRestore({ userDataDir: dataDir });
