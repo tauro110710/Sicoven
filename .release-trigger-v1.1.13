@@ -1,3 +1,5 @@
 Trigger official Windows build and GitHub Release for SICOVEN v1.1.13 with automatic lifecycle telemetry.
 
 Final trigger after one-time install telemetry fix.
+
+Kick release workflow after telemetry install-marker correction.
