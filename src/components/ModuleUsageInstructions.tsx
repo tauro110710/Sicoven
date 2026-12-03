@@ -132,7 +132,7 @@ export const ModuleUsageInstructions: React.FC<{ moduleId: string }> = ({ module
     <div className="mb-5 flex w-full justify-start no-print">
       <button ref={triggerRef} type="button" onClick={() => { setExpanded(0); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}
         className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border-2 border-sky-700 bg-sky-700 px-5 py-3 text-base font-extrabold text-white shadow-md transition hover:border-sky-800 hover:bg-sky-800 focus:outline-none focus:ring-4 focus:ring-sky-300 sm:w-auto sm:justify-start">
-        <BookOpenCheck className="h-4 w-4" /> Instrucciones de Uso
+        <BookOpenCheck className="h-5 w-5" /> Instrucciones de Uso del Módulo
       </button>
     </div>
     {open && guide && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-2 sm:p-5 no-print" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
