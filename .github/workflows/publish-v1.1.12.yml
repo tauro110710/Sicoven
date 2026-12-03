@@ -45,16 +45,17 @@ jobs:
           if (-not $installer -or $installer.Length -lt 30000000) { throw 'Instalador SICOVEN 1.1.12 ausente o tamaño inválido.' }
           Write-Host "$($installer.Name): $($installer.Length) bytes"
       - name: Publish official GitHub Release v1.1.12
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v1.1.12 --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+          if gh release view v1.1.12 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "v1.1.12 ya existe; se detiene para no sobrescribir una publicación." >&2
             exit 1
           fi
           gh release create v1.1.12 release/SICOVEN-Setup-1.1.12-x64.exe \
-            --repo "${GITHUB_REPOSITORY}" \
-            --target "${GITHUB_SHA}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --title "SICOVEN v1.1.12 — Actualización oficial" \
             --notes "SICOVEN v1.1.12 para Windows x64. Instalador generado y validado por GitHub Actions; incluye telemetría de instalación y uso." \
             --latest
