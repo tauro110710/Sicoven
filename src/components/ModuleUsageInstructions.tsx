@@ -129,9 +129,9 @@ export const ModuleUsageInstructions: React.FC<{ moduleId: string }> = ({ module
   }, [open]);
   useEffect(() => { setExpanded(0); }, [moduleId]);
   return <>
-    <div className="mb-4 flex justify-end no-print">
+    <div className="mb-5 flex w-full justify-start no-print">
       <button ref={triggerRef} type="button" onClick={() => { setExpanded(0); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-500">
+        className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border-2 border-sky-700 bg-sky-700 px-5 py-3 text-base font-extrabold text-white shadow-md transition hover:border-sky-800 hover:bg-sky-800 focus:outline-none focus:ring-4 focus:ring-sky-300 sm:w-auto sm:justify-start">
         <BookOpenCheck className="h-4 w-4" /> Instrucciones de Uso
       </button>
     </div>
