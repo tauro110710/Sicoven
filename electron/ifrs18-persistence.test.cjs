@@ -85,13 +85,22 @@ test('mapping persistence rejects overlapping effective periods and keeps compan
   assert.deepEqual(listIfrs18Mappings(db, 'co'), []);
 });
 
-test('approved mapping requires rationale and reviewer audit details', () => {
+test('reviewed and approved mappings require rationale, reviewer and valid audit date', () => {
   assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
     id: 'm-date', companyId: 'co', accountCode: '100', category: 'OPERATING',
     effectiveFrom: '2027-02-30', status: 'PENDING', rationale: ''
   }), /vigencia/);
   assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
+    id: 'm-review', companyId: 'co', accountCode: '100', category: 'OPERATING',
+    effectiveFrom: '2027-01-01', status: 'REVIEWED', rationale: 'Justificado'
+  }), /revisor y fecha/);
+  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
     id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
     effectiveFrom: '2027-01-01', status: 'APPROVED', rationale: ''
   }), /fundamento/);
+  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
+    id: 'm2', companyId: 'co', accountCode: '100', category: 'OPERATING',
+    effectiveFrom: '2027-01-01', status: 'APPROVED', rationale: 'Justificado',
+    reviewedBy: 'Admin', reviewedAt: '2027-02-30'
+  }), /Fecha de revisión inválida/);
 });
