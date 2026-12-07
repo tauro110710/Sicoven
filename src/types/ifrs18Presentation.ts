@@ -1,0 +1,144 @@
+/**
+ * NIIF 18 presentation domain model.
+ *
+ * This module is deliberately independent from the existing account taxonomy
+ * and journal schema. It consumes signed P&L values already calculated by the
+ * accounting engine; it never posts entries or changes source balances.
+ * Account mapping must be reviewed/approved for each reporting entity.
+ */
+
+export type Ifrs18Category =
+  | 'OPERATING'
+  | 'INVESTING'
+  | 'FINANCING'
+  | 'INCOME_TAX'
+  | 'DISCONTINUED_OPERATIONS';
+
+export type Ifrs18MappingStatus = 'PENDING' | 'REVIEWED' | 'APPROVED';
+
+export interface Ifrs18AccountMapping {
+  accountCode: string;
+  category: Ifrs18Category;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  status: Ifrs18MappingStatus;
+  rationale: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+}
+
+export interface Ifrs18PnlLine {
+  accountCode: string;
+  label: string;
+  /** Signed contribution to profit: income positive, expense negative. */
+  amount: number;
+}
+
+export interface Ifrs18PresentedLine extends Ifrs18PnlLine {
+  category: Ifrs18Category;
+}
+
+export interface Ifrs18StatementTotals {
+  operatingProfit: number;
+  profitBeforeFinancingAndIncomeTaxes: number;
+  financingNet: number;
+  profitBeforeIncomeTaxes: number;
+  incomeTax: number;
+  discontinuedOperations: number;
+  profitForPeriod: number;
+}
+
+export interface Ifrs18PresentationResult {
+  lines: Ifrs18PresentedLine[];
+  totals: Ifrs18StatementTotals;
+  unmappedAccountCodes: string[];
+  unapprovedAccountCodes: string[];
+  readyForFinalReport: boolean;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isValidIfrs18Date(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const date = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** Resolve one and only one mapping active on the report date. */
+export function resolveIfrs18Mapping(
+  mappings: readonly Ifrs18AccountMapping[],
+  accountCode: string,
+  reportDate: string
+): Ifrs18AccountMapping | undefined {
+  if (!isValidIfrs18Date(reportDate)) return undefined;
+  const active = mappings.filter(mapping =>
+    mapping.accountCode === accountCode &&
+    isValidIfrs18Date(mapping.effectiveFrom) &&
+    (!mapping.effectiveTo ||
+      (isValidIfrs18Date(mapping.effectiveTo) && mapping.effectiveTo >= mapping.effectiveFrom)) &&
+    mapping.effectiveFrom <= reportDate &&
+    (!mapping.effectiveTo || reportDate <= mapping.effectiveTo)
+  );
+  return active.length === 1 ? active[0] : undefined;
+}
+
+/**
+ * Build a presentation-only NIIF 18 statement. Missing, overlapping or
+ * unapproved mappings are surfaced as blockers rather than guessed.
+ */
+export function buildIfrs18Presentation(
+  sourceLines: readonly Ifrs18PnlLine[],
+  mappings: readonly Ifrs18AccountMapping[],
+  reportDate: string
+): Ifrs18PresentationResult {
+  if (!isValidIfrs18Date(reportDate)) {
+    throw new Error('La fecha de presentación NIIF 18 no es válida.');
+  }
+
+  const lines: Ifrs18PresentedLine[] = [];
+  const unmapped = new Set<string>();
+  const unapproved = new Set<string>();
+
+  for (const source of sourceLines) {
+    if (!Number.isFinite(source.amount)) {
+      throw new Error('Importe no válido en la cuenta ' + source.accountCode + '.');
+    }
+    const mapping = resolveIfrs18Mapping(mappings, source.accountCode, reportDate);
+    if (!mapping) {
+      unmapped.add(source.accountCode);
+      continue;
+    }
+    if (mapping.status !== 'APPROVED' || !mapping.rationale.trim() || !mapping.reviewedBy || !mapping.reviewedAt) {
+      unapproved.add(source.accountCode);
+    }
+    lines.push({ ...source, category: mapping.category });
+  }
+
+  const sum = (category: Ifrs18Category) =>
+    lines.filter(line => line.category === category).reduce((total, line) => total + line.amount, 0);
+
+  const operatingProfit = sum('OPERATING');
+  const investingNet = sum('INVESTING');
+  const financingNet = sum('FINANCING');
+  const incomeTax = sum('INCOME_TAX');
+  const discontinuedOperations = sum('DISCONTINUED_OPERATIONS');
+  const profitBeforeFinancingAndIncomeTaxes = operatingProfit + investingNet;
+  const profitBeforeIncomeTaxes = profitBeforeFinancingAndIncomeTaxes + financingNet;
+  const profitForPeriod = profitBeforeIncomeTaxes + incomeTax + discontinuedOperations;
+
+  return {
+    lines,
+    totals: {
+      operatingProfit,
+      profitBeforeFinancingAndIncomeTaxes,
+      financingNet,
+      profitBeforeIncomeTaxes,
+      incomeTax,
+      discontinuedOperations,
+      profitForPeriod
+    },
+    unmappedAccountCodes: [...unmapped].sort(),
+    unapprovedAccountCodes: [...unapproved].sort(),
+    readyForFinalReport: unmapped.size === 0 && unapproved.size === 0
+  };
+}
