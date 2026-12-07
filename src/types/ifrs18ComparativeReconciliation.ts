@@ -1,0 +1,91 @@
+/**
+ * Transition worksheet helper for the 2026 comparative in 2027 NIIF 18 reports.
+ * Presentation-only: does not alter original journal entries or legacy report totals.
+ * Amounts must be supplied in the same report currency and scale.
+ */
+import type { Ifrs18PresentationResult } from './ifrs18Presentation';
+
+export interface LegacyComparativeLine {
+  code: string;
+  label: string;
+  legacyAmount: number;
+}
+
+export interface Ifrs18ComparativeReconciliationLine {
+  code: string;
+  label: string;
+  legacyAmount: number;
+  ifrs18Amount: number;
+  presentationDifference: number;
+}
+
+export interface Ifrs18ComparativeReconciliation {
+  legacyProfit: number;
+  ifrs18Profit: number;
+  totalPresentationDifference: number;
+  lines: Ifrs18ComparativeReconciliationLine[];
+  blocked: boolean;
+  blockers: string[];
+}
+
+/**
+ * Build a line-by-line reconciliation from the legacy 2026 P&L to the
+ * re-presented comparative. Each account is matched by stable account code.
+ * The caller must pass the full legacy line set and the domain result for
+ * report date 2026-12-31 using mapping periods applicable to that date.
+ */
+export function buildIfrs18ComparativeReconciliation(
+  legacyLines: readonly LegacyComparativeLine[],
+  comparative: Ifrs18PresentationResult
+): Ifrs18ComparativeReconciliation {
+  const legacyByCode = new Map<string, LegacyComparativeLine>();
+  for (const line of legacyLines) {
+    if (!line.code.trim() || !Number.isFinite(line.legacyAmount)) {
+      throw new Error('La conciliación comparativa contiene una cuenta o importe inválido.');
+    }
+    if (legacyByCode.has(line.code)) {
+      throw new Error('La conciliación comparativa contiene código duplicado: ' + line.code);
+    }
+    legacyByCode.set(line.code, line);
+  }
+
+  const ifrsByCode = new Map<string, number>();
+  for (const line of comparative.lines) {
+    if (ifrsByCode.has(line.accountCode)) {
+      ifrsByCode.set(line.accountCode, (ifrsByCode.get(line.accountCode) || 0) + line.amount);
+    } else {
+      ifrsByCode.set(line.accountCode, line.amount);
+    }
+  }
+
+  const codes = [...new Set([...legacyByCode.keys(), ...ifrsByCode.keys()])].sort();
+  const lines = codes.map(code => {
+    const legacy = legacyByCode.get(code);
+    const ifrs18Amount = ifrsByCode.get(code) || 0;
+    const legacyAmount = legacy?.legacyAmount || 0;
+    return {
+      code,
+      label: legacy?.label || comparative.lines.find(line => line.accountCode === code)?.label || code,
+      legacyAmount,
+      ifrs18Amount,
+      presentationDifference: ifrs18Amount - legacyAmount
+    };
+  });
+  const legacyProfit = lines.reduce((sum, line) => sum + line.legacyAmount, 0);
+  const ifrs18Profit = comparative.totals.profitForPeriod;
+  const totalPresentationDifference = ifrs18Profit - legacyProfit;
+  const blockers = [
+    ...(comparative.unmappedAccountCodes.length ? ['Cuentas sin mapeo: ' + comparative.unmappedAccountCodes.join(', ')] : []),
+    ...(comparative.unapprovedAccountCodes.length ? ['Cuentas sin aprobación: ' + comparative.unapprovedAccountCodes.join(', ')] : []),
+    ...(!comparative.readyForFinalReport ? ['La clasificación comparativa no está completa ni aprobada.'] : [])
+  ];
+
+  return {
+    legacyProfit,
+    ifrs18Profit,
+    totalPresentationDifference,
+    lines,
+    blocked: blockers.length > 0,
+    blockers
+  };
+}
