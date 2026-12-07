@@ -44,10 +44,11 @@ export function buildIfrs18ComparativeReconciliation(
     if (!line.code.trim() || !line.label.trim() || !Number.isFinite(line.legacyAmount)) {
       throw new Error('La conciliación comparativa contiene una cuenta o importe inválido.');
     }
-    if (legacyByCode.has(line.code)) {
-      throw new Error('La conciliación comparativa contiene código duplicado: ' + line.code);
+    const code = line.code.trim();
+    if (legacyByCode.has(code)) {
+      throw new Error('La conciliación comparativa contiene código duplicado: ' + code);
     }
-    legacyByCode.set(line.code.trim(), { ...line, code: line.code.trim(), label: line.label.trim() });
+    legacyByCode.set(code, { ...line, code, label: line.label.trim() });
   }
 
   const ifrsByCode = new Map<string, number>();
@@ -72,7 +73,7 @@ export function buildIfrs18ComparativeReconciliation(
     const legacyAmount = legacy?.legacyAmount || 0;
     return {
       code,
-      label: legacy?.label || comparative.lines.find(line => line.accountCode === code)?.label || code,
+      label: legacy?.label || comparative.lines.find(line => line.accountCode.trim() === code)?.label || code,
       legacyAmount,
       ifrs18Amount,
       ifrs18Category: categoryByCode.get(code) || 'SIN CLASIFICACIÓN',
