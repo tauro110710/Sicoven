@@ -50,6 +50,7 @@ describe('NIIF 18 presentation domain', () => {
     assert.equal(result.totals.operatingProfit, 600);
     assert.equal(result.totals.profitBeforeFinancingAndIncomeTaxes, 650);
     assert.equal(result.totals.profitBeforeIncomeTaxes, 570);
+    assert.equal(result.totals.profitFromContinuingOperations, 470);
     assert.equal(result.totals.profitForPeriod, 490);
     assert.equal(result.readyForFinalReport, true);
     assert.deepEqual(source, before);
