@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Ifrs18AccountMapping, Ifrs18Category } from '../../types/ifrs18Presentation';
+import { isValidIfrs18Date, isValidIfrs18Period, type Ifrs18AccountMapping, type Ifrs18Category } from '../../types/ifrs18Presentation';
 
 type AccountOption = { code: string; name: string };
 type Props = { companyId: string; token: string; accounts: AccountOption[]; onBack?: () => void };
@@ -48,11 +48,11 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
   useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
-    if (!accountCode || !effectiveFrom) {
+    if (!accountCode || !isValidIfrs18Date(effectiveFrom)) {
       setError('Seleccione una cuenta e indique la fecha de vigencia.');
       return;
     }
-    if (effectiveTo && effectiveTo < effectiveFrom) {
+    if (effectiveTo && !isValidIfrs18Period(effectiveFrom, effectiveTo)) {
       setError('La fecha final no puede ser anterior a la fecha inicial.');
       return;
     }
