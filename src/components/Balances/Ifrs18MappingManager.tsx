@@ -117,8 +117,8 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
       <label className="text-sm font-semibold text-slate-700">Vigente hasta (opcional)
         <input type="date" value={effectiveTo} onChange={e => setEffectiveTo(e.target.value)} className="mt-1 w-full rounded-lg border bg-white p-2.5" />
       </label>
-      <label className="text-sm font-semibold text-slate-700 md:col-span-2">Fundamento / juicio contable documentado
-        <textarea value={rationale} onChange={e => setRationale(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border bg-white p-2.5" placeholder="Explique por qué esta cuenta corresponde a la categoría elegida y registre cualquier juicio relevante." />
+      <label className="text-sm font-semibold text-slate-700 md:col-span-2">Fundamento contable (opcional)
+        <textarea value={rationale} onChange={e => setRationale(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border bg-white p-2.5" placeholder="Nota opcional sobre el criterio utilizado." />
       </label>
       <div className="flex items-end"><button disabled={saving} onClick={() => void save()} className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 font-bold text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar mapeo'}</button></div>
     </div>
@@ -142,6 +142,6 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
         </tbody>
       </table>
     </div>
-    <p className="text-xs leading-5 text-slate-500">La categoría no se deduce automáticamente del tipo INGRESOS/COSTOS/GASTOS ni de los campos de flujo de efectivo NIC 7. El contador debe documentar y aprobar los juicios. Este módulo aún no emite el estado financiero NIIF 18.</p>
+    <p className="text-xs leading-5 text-slate-500">La categoría no se deduce automáticamente del tipo INGRESOS/COSTOS/GASTOS ni de los campos de flujo de efectivo NIC 7. El contador clasifica las cuentas directamente; el fundamento es opcional. Este módulo administra la clasificación para el estado NIIF 18.</p>
   </section>;
 };
