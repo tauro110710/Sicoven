@@ -151,6 +151,72 @@ function saveIfrs18Mapping(db, mapping) {
   return listIfrs18Mappings(db, mapping.companyId);
 }
 
+
+function validateIfrs18Mpm(measure) {
+  if (!measure || !String(measure.id || '').trim() || !String(measure.companyId || '').trim()) {
+    throw new TypeError('La medida MPM requiere ID y empresa.');
+  }
+  if (!isIsoDate(measure.reportingPeriodStart) || !isIsoDate(measure.reportingPeriodEnd) ||
+      measure.reportingPeriodEnd < measure.reportingPeriodStart) {
+    throw new TypeError('El período de la medida MPM no es válido.');
+  }
+  for (const field of ['measureName','definition','calculationMethod','managementReason']) {
+    if (!String(measure[field] || '').trim()) throw new TypeError('Complete el campo MPM: ' + field + '.');
+  }
+  if (!Number.isFinite(Number(measure.amount))) throw new TypeError('El importe de la medida MPM debe ser numérico.');
+  for (const field of ['taxEffect','nonControllingInterestsEffect']) {
+    if (measure[field] !== null && measure[field] !== undefined && measure[field] !== '' &&
+        !Number.isFinite(Number(measure[field]))) throw new TypeError('El efecto MPM ' + field + ' debe ser numérico.');
+  }
+  let reconciliation;
+  try { reconciliation = typeof measure.reconciliation === 'string' ? JSON.parse(measure.reconciliation) : measure.reconciliation; }
+  catch { throw new TypeError('La conciliación MPM debe contener JSON válido.'); }
+  if (!Array.isArray(reconciliation) || reconciliation.length === 0 ||
+      reconciliation.some(row => !row || !String(row.label || '').trim() || !Number.isFinite(Number(row.amount)))) {
+    throw new TypeError('Agregue al menos una línea de conciliación con concepto e importe numérico.');
+  }
+  return reconciliation;
+}
+function listIfrs18Mpm(db, companyId) {
+  if (!String(companyId || '').trim()) throw new TypeError('Empresa requerida.');
+  initializeIfrs18PresentationSchema(db);
+  return db.prepare(`SELECT id, company_id AS companyId, reporting_period_start AS reportingPeriodStart,
+    reporting_period_end AS reportingPeriodEnd, measure_name AS measureName, definition,
+    calculation_method AS calculationMethod, amount, reconciliation_json AS reconciliation,
+    tax_effect AS taxEffect, non_controlling_interests_effect AS nonControllingInterestsEffect,
+    management_reason AS managementReason
+    FROM ifrs18_management_performance_measures WHERE company_id=?
+    ORDER BY reporting_period_end DESC, measure_name`).all(companyId).map(row => ({
+      ...row, reconciliation: JSON.parse(row.reconciliation)
+    }));
+}
+function saveIfrs18Mpm(db, measure) {
+  const reconciliation = validateIfrs18Mpm(measure);
+  initializeIfrs18PresentationSchema(db);
+  const statement = db.prepare(`INSERT INTO ifrs18_management_performance_measures
+    (id,company_id,reporting_period_start,reporting_period_end,measure_name,definition,
+     calculation_method,amount,reconciliation_json,tax_effect,non_controlling_interests_effect,
+     management_reason,status)
+    VALUES (@id,@companyId,@reportingPeriodStart,@reportingPeriodEnd,@measureName,@definition,
+     @calculationMethod,@amount,@reconciliationJson,@taxEffect,@nonControllingInterestsEffect,
+     @managementReason,'DRAFT')
+    ON CONFLICT(id) DO UPDATE SET reporting_period_start=excluded.reporting_period_start,
+     reporting_period_end=excluded.reporting_period_end,measure_name=excluded.measure_name,
+     definition=excluded.definition,calculation_method=excluded.calculation_method,
+     amount=excluded.amount,reconciliation_json=excluded.reconciliation_json,
+     tax_effect=excluded.tax_effect,non_controlling_interests_effect=excluded.non_controlling_interests_effect,
+     management_reason=excluded.management_reason
+    WHERE ifrs18_management_performance_measures.company_id=excluded.company_id`);
+  const result = statement.run({ ...measure, amount: Number(measure.amount),
+    taxEffect: measure.taxEffect === '' || measure.taxEffect === undefined ? null : Number(measure.taxEffect),
+    nonControllingInterestsEffect: measure.nonControllingInterestsEffect === '' || measure.nonControllingInterestsEffect === undefined ? null : Number(measure.nonControllingInterestsEffect),
+    reconciliationJson: JSON.stringify(reconciliation) });
+  if (result && Number(result.changes) === 0) throw new Error('No se guardó la MPM: el ID pertenece a otra empresa.');
+  const saved = db.prepare('SELECT company_id FROM ifrs18_management_performance_measures WHERE id=?').get(measure.id);
+  if (!saved || saved.company_id !== measure.companyId) throw new Error('No se puede reutilizar un ID MPM para otra empresa.');
+  return listIfrs18Mpm(db, measure.companyId);
+}
+
 function validateIfrs18CompanyConfig(config) {
   if (!config || typeof config.companyId !== 'string' || !config.companyId.trim()) {
     throw new TypeError('La configuración NIIF 18 requiere companyId.');
@@ -187,5 +253,8 @@ module.exports = {
   IFRS18_SCHEMA_VERSION,
   initializeIfrs18PresentationSchema,
   validateIfrs18CompanyConfig,
-  saveIfrs18CompanyConfig
+  saveIfrs18CompanyConfig,
+  validateIfrs18Mpm,
+  listIfrs18Mpm,
+  saveIfrs18Mpm
 };
