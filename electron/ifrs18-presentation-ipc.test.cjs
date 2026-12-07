@@ -52,7 +52,7 @@ test('mapping and MPM writes reject a foreign company before touching SQLite', a
   assert.throws(() => h.handlers.get('sicoven:ifrs18-mapping-save')({}, 'valid-token', {
     id: 'm1', companyId: 'foreign', accountCode: '4.1', category: 'OPERATING', effectiveFrom: '2027-01-01'
   }), /empresa activa/);
-  await assert.rejects(h.handlers.get('sicoven:ifrs18-mpm-save')({}, 'valid-token', {
+  assert.throws(() => h.handlers.get('sicoven:ifrs18-mpm-save')({}, 'valid-token', {
     id: 'mpm1', companyId: 'foreign'
   }), /empresa activa/);
   assert.equal(h.calls.length, 0);
