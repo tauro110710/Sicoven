@@ -1,0 +1,79 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { buildIfrs18Presentation, type Ifrs18AccountMapping, type Ifrs18PnlLine } from '../../types/ifrs18Presentation';
+
+type Props = {
+  companyId: string;
+  token: string;
+  reportDate: string;
+  sourceLines: Ifrs18PnlLine[];
+  currency: 'BS' | 'USD' | 'DUAL';
+};
+
+const CATEGORY_LABEL: Record<string, string> = {
+  OPERATING: 'Categoría operativa',
+  INVESTING: 'Categoría de inversión',
+  FINANCING: 'Categoría de financiación',
+  INCOME_TAX: 'Impuesto a las ganancias',
+  DISCONTINUED_OPERATIONS: 'Operaciones discontinuadas'
+};
+
+export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportDate, sourceLines, currency }) => {
+  const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const bridge = window.sicovenStore as any;
+        if (!bridge?.listIfrs18Mappings) throw new Error('El puente SQLite no expone la consulta de mapeos NIIF 18.');
+        const rows = await bridge.listIfrs18Mappings(token, { companyId });
+        if (alive) setMappings(Array.isArray(rows) ? rows : []);
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : 'No se pudieron consultar los mapeos.');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    void load();
+    return () => { alive = false; };
+  }, [companyId, token, refresh]);
+
+  const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
+  const amount = (value: number) => currency === 'USD' ? value.toLocaleString('es-VE', { style: 'currency', currency: 'USD' }) : value.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs.';
+  const totalRows = [
+    ['Resultado operativo', result.totals.operatingProfit],
+    ['Resultado antes de financiación e impuesto a las ganancias', result.totals.profitBeforeFinancingAndIncomeTaxes],
+    ['Resultado antes de impuesto a las ganancias', result.totals.profitBeforeIncomeTaxes],
+    ['Impuesto a las ganancias', result.totals.incomeTax],
+    ['Operaciones discontinuadas', result.totals.discontinuedOperations],
+    ['Resultado del período', result.totals.profitForPeriod]
+  ] as const;
+
+  return <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 className="text-xl font-black text-slate-900">Estado de resultados · Presentación NIIF 18</h2>
+      <p className="mt-1 text-sm text-slate-600">Presentación de saldos calculados del libro, sin generar ni modificar asientos. Fecha: {reportDate}.</p></div>
+      <button onClick={() => setRefresh(n => n + 1)} disabled={loading} className="rounded-lg border px-3 py-2 text-sm font-semibold">{loading ? 'Consultando…' : 'Actualizar mapeos'}</button>
+    </header>
+    {Number(reportDate.slice(0,4)) < 2027 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">NIIF 18 se presenta como formato de transición/ensayo para este ejercicio; la aplicación prevista comienza en 2027. El informe VEN-NIF histórico permanece separado.</p>}
+    {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+    {loading && <p className="text-sm text-slate-500">Cargando clasificación aprobada desde SQLite…</p>}
+    {!loading && !error && !result.readyForFinalReport && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+      <strong>Informe bloqueado para emisión final.</strong> Clasifique y apruebe todas las cuentas de resultado con fundamento y evidencia del revisor.
+      {result.unmappedAccountCodes.length > 0 && <p className="mt-2">Sin mapeo vigente: {result.unmappedAccountCodes.join(', ')}</p>}
+      {result.unapprovedAccountCodes.length > 0 && <p className="mt-2">Mapeos pendientes de aprobación completa: {result.unapprovedAccountCodes.join(', ')}</p>}
+    </div>}
+    <div className="overflow-x-auto"><table className="w-full min-w-[620px] border-collapse text-sm">
+      <thead><tr className="border-b bg-slate-100 text-left"><th className="p-2">Cuenta / rubro</th><th className="p-2">Categoría NIIF 18</th><th className="p-2 text-right">Importe</th></tr></thead>
+      <tbody>{result.lines.map(line => <tr key={line.accountCode} className="border-b"><td className="p-2"><span className="mr-2 font-mono text-slate-500">{line.accountCode}</span>{line.label}</td><td className="p-2">{CATEGORY_LABEL[line.category]}</td><td className="p-2 text-right font-mono">{amount(line.amount)}</td></tr>)}
+      {!result.lines.length && <tr><td colSpan={3} className="p-4 text-center text-slate-500">No hay líneas con mapeo activo para la fecha seleccionada.</td></tr>}</tbody>
+      <tfoot>{totalRows.map(([label, value]) => <tr key={label} className="border-t-2 border-slate-300 font-bold"><td colSpan={2} className="p-2">{label}</td><td className="p-2 text-right font-mono">{amount(value)}</td></tr>)}</tfoot>
+    </table></div>
+    <p className="text-xs leading-5 text-slate-500">La categoría de cada cuenta depende de la naturaleza de sus actividades y del juicio documentado; no se infiere automáticamente de su tipo contable. La revisión de aplicabilidad VEN-NIF/FCCPV y el resto de revelaciones NIIF 18 son necesarios antes de considerar este documento un estado financiero completo.</p>
+  </section>;
+};
