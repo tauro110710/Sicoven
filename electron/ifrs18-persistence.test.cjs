@@ -70,7 +70,8 @@ test('mapping persistence rejects overlapping effective periods and keeps compan
       if (sql.includes('SELECT id FROM ifrs18_account_mappings')) {
         return { all(...params) {
           return params[0] === 'co' && params[1] === '100' && params[2] === 'm1' &&
-            params[3] === null && params[4] === '2027-01-01'
+            params[4] === '2027-01-01' &&
+            (params[3] === null || params[3] >= '2027-01-01')
             ? [{ id: 'existing' }] : [];
         }};
       }
