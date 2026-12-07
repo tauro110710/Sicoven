@@ -147,3 +147,20 @@ La vista NIIF 18 recibe ahora líneas comparativas 2026 calculadas directamente 
 Se ajustó además el cálculo de las líneas actuales y comparativas para usar la moneda seleccionada (Bs. o USD). **La vista todavía no tiene columnas duales simultáneas Bs/USD ni exportación PDF NIIF 18.**
 
 Pendiente de validación técnica local: tests, typecheck, build y revisión de fórmulas en conjunto con el módulo contable real. La integración usa los campos de saldo reexpresado disponibles, pero debe probarse con compañías de datos reales y periodos comparativos.
+
+
+## Incremento 10: exportación PDF del Estado NIIF 18
+
+Se agregó `exportIfrs18StatementPdf` al generador de documentos existente y se incorporó el botón **Exportar PDF** en la pestaña Estado de Resultados NIIF 18.
+
+El PDF incluye:
+- Encabezado SICOVEN con datos de la empresa y fecha de presentación.
+- Líneas de cuentas agrupadas por categoría NIIF 18 y subtotal por categoría.
+- Subtotales principales y resultado del período.
+- Aviso destacado de cuentas sin clasificación cuando el informe aún está incompleto.
+- Hoja separada con conciliación comparativa 2026: importe histórico, presentación NIIF 18 y diferencia; alerta de mapeo pendiente cuando corresponda.
+- Descarga por el mecanismo común del sistema, incluido el puente de guardado de Electron.
+
+La exportación es de presentación; no genera asientos ni cambia el Estado histórico. La moneda exportada es la seleccionada en la vista (Bs. o USD), no una columna dual simultánea.
+
+**Validación pendiente:** no se ejecutaron aún `npm test`, `npm run check:types` ni `npm run build` en checkout local. El CI del repositorio no se dispara automáticamente en esta rama de feature según su configuración actual; no se declara compilación aprobada.
