@@ -40,6 +40,7 @@ test('rejects missing company, unknown framework, invalid date and comparative p
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, companyId: '' }));
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptedFramework: 'VEN_NIF' }));
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptionEffectiveDate: '2027/01/01' }));
+  assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptionEffectiveDate: '2027-02-30' }));
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, comparativePolicy: 'AUTO' }));
 });
 
@@ -85,6 +86,10 @@ test('mapping persistence rejects overlapping effective periods and keeps compan
 });
 
 test('approved mapping requires rationale and reviewer audit details', () => {
+  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
+    id: 'm-date', companyId: 'co', accountCode: '100', category: 'OPERATING',
+    effectiveFrom: '2027-02-30', status: 'PENDING', rationale: ''
+  }), /vigencia/);
   assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
     id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
     effectiveFrom: '2027-01-01', status: 'APPROVED', rationale: ''
