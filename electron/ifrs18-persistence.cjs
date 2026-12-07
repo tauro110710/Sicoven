@@ -37,14 +37,10 @@ function initializeIfrs18PresentationSchema(db) {
       )),
       effective_from TEXT NOT NULL,
       effective_to TEXT,
-      status TEXT NOT NULL CHECK (status IN ('PENDING','REVIEWED','APPROVED')),
       rationale TEXT NOT NULL DEFAULT '',
-      reviewed_by TEXT,
-      reviewed_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       CHECK (length(effective_from) = 10),
-      CHECK (effective_to IS NULL OR (length(effective_to) = 10 AND effective_to >= effective_from)),
-      CHECK (status <> 'APPROVED' OR (length(trim(rationale)) > 0 AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL))
+      CHECK (effective_to IS NULL OR (length(effective_to) = 10 AND effective_to >= effective_from))
     );
 
     CREATE INDEX IF NOT EXISTS idx_ifrs18_mapping_company_account_dates
@@ -102,7 +98,6 @@ function initializeIfrs18PresentationSchema(db) {
 }
 
 const IFRS18_CATEGORIES = new Set(['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS']);
-const IFRS18_MAPPING_STATUSES = new Set(['PENDING','REVIEWED','APPROVED']);
 function isIsoDate(value) {
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
   const date = new Date(String(value) + 'T00:00:00.000Z');
@@ -115,23 +110,14 @@ function validateIfrs18Mapping(mapping) {
   if (!isIsoDate(mapping.effectiveFrom) ||
       (mapping.effectiveTo && !isIsoDate(mapping.effectiveTo)) ||
       (mapping.effectiveTo && mapping.effectiveTo < mapping.effectiveFrom)) throw new TypeError('Rango de vigencia inválido.');
-  if (!IFRS18_MAPPING_STATUSES.has(mapping.status)) throw new TypeError('Estado de revisión inválido.');
-  if (mapping.status === 'REVIEWED' && (!String(mapping.rationale || '').trim() ||
-      !String(mapping.reviewedBy || '').trim() || !String(mapping.reviewedAt || '').trim())) {
-    throw new TypeError('Un mapeo revisado debe incluir fundamento, revisor y fecha.');
-  }
-  if (mapping.reviewedAt && !isIsoDate(mapping.reviewedAt)) throw new TypeError('Fecha de revisión inválida.');
-  if (mapping.status === 'APPROVED' && (!String(mapping.rationale || '').trim() ||
-      !String(mapping.reviewedBy || '').trim() || !String(mapping.reviewedAt || '').trim())) {
-    throw new TypeError('Un mapeo aprobado debe incluir fundamento, revisor y fecha.');
-  }
+
 }
 function listIfrs18Mappings(db, companyId) {
   if (!String(companyId || '').trim()) throw new TypeError('Empresa requerida.');
   initializeIfrs18PresentationSchema(db);
   return db.prepare(`SELECT id, company_id AS companyId, account_code AS accountCode,
     category, effective_from AS effectiveFrom, effective_to AS effectiveTo,
-    status, rationale, reviewed_by AS reviewedBy, reviewed_at AS reviewedAt
+    rationale
     FROM ifrs18_account_mappings WHERE company_id=? ORDER BY account_code,effective_from`).all(companyId);
 }
 function saveIfrs18Mapping(db, mapping) {
@@ -144,17 +130,15 @@ function saveIfrs18Mapping(db, mapping) {
     .all(mapping.companyId, mapping.accountCode, mapping.id, mapping.effectiveTo || null, mapping.effectiveFrom);
   if (overlaps.length) throw new Error('El rango de vigencia se solapa con otro mapeo de esta cuenta; corrija el historial antes de guardar.');
   const write = db.prepare(`INSERT INTO ifrs18_account_mappings
-    (id,company_id,account_code,category,effective_from,effective_to,status,rationale,reviewed_by,reviewed_at)
-    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@status,@rationale,@reviewedBy,@reviewedAt)
+    (id,company_id,account_code,category,effective_from,effective_to,rationale)
+    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@rationale)
     ON CONFLICT(id) DO UPDATE SET category=excluded.category,effective_from=excluded.effective_from,
-      effective_to=excluded.effective_to,status=excluded.status,rationale=excluded.rationale,
-      reviewed_by=excluded.reviewed_by,reviewed_at=excluded.reviewed_at
+      effective_to=excluded.effective_to,rationale=excluded.rationale
     WHERE ifrs18_account_mappings.company_id=excluded.company_id
       AND ifrs18_account_mappings.account_code=excluded.account_code`)
     ;
   const result = write.run({ ...mapping, effectiveTo: mapping.effectiveTo || null,
-      rationale: mapping.rationale || '', reviewedBy: mapping.reviewedBy || null,
-      reviewedAt: mapping.reviewedAt || null });
+      rationale: mapping.rationale || '' });
   if (result && Number(result.changes) === 0) throw new Error('El mapeo no se guardó: ID existente pertenece a otra empresa o cuenta.');
   const saved = db.prepare('SELECT company_id,account_code FROM ifrs18_account_mappings WHERE id=?').get(mapping.id);
   if (!saved || saved.company_id !== mapping.companyId || saved.account_code !== mapping.accountCode) {
