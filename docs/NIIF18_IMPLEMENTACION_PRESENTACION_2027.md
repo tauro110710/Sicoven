@@ -56,7 +56,7 @@ Guardar la preferencia de presentación de gastos operativos por naturaleza, fun
 Conceptualmente, cada entidad necesita:
 - marco de reporte aplicable y versión normativa;
 - fecha de adopción / periodo de vigencia;
-- clasificación NIIF 18 por cuenta o línea de información, con evidencia de juicio y usuario aprobador cuando sea material;
+- clasificación NIIF 18 por cuenta o línea de información, con evidencia de juicio y usuario clasificador cuando sea material;
 - configuración sobre actividad principal especificada, si existe;
 - formato de presentación de gastos;
 - lista de MPM comunicadas públicamente y sus conciliaciones;
