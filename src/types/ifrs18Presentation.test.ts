@@ -124,5 +124,16 @@ describe('NIIF 18 presentation domain', () => {
     assert.deepEqual(result.unmappedAccountCodes, []);
   });
 
+  it('does not accept an unknown persisted category as a valid mapping', () => {
+    const result = buildIfrs18Presentation(
+      [{ accountCode: '4.1', label: 'Ingreso', amount: 10 }],
+      [{ accountCode: '4.1', category: 'OTHER' as Ifrs18AccountMapping['category'], effectiveFrom: '2027-01-01' }],
+      '2027-12-31'
+    );
+    assert.equal(result.readyForFinalReport, false);
+    assert.deepEqual(result.unmappedAccountCodes, ['4.1']);
+    assert.equal(result.totals.profitForPeriod, 0);
+  });
+
 
 });
