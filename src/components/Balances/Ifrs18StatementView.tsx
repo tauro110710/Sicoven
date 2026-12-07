@@ -27,7 +27,8 @@ export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token
   const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [refresh, setRefresh] = useState(0);\n  const [exporting, setExporting] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let alive = true;
