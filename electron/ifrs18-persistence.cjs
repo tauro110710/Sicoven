@@ -38,6 +38,9 @@ function initializeIfrs18PresentationSchema(db) {
       effective_from TEXT NOT NULL,
       effective_to TEXT,
       rationale TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'PENDING',
+      reviewed_by TEXT,
+      reviewed_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       CHECK (length(effective_from) = 10),
       CHECK (effective_to IS NULL OR (length(effective_to) = 10 AND effective_to >= effective_from))
@@ -130,8 +133,8 @@ function saveIfrs18Mapping(db, mapping) {
     .all(mapping.companyId, mapping.accountCode, mapping.id, mapping.effectiveTo || null, mapping.effectiveFrom);
   if (overlaps.length) throw new Error('El rango de vigencia se solapa con otro mapeo de esta cuenta; corrija el historial antes de guardar.');
   const write = db.prepare(`INSERT INTO ifrs18_account_mappings
-    (id,company_id,account_code,category,effective_from,effective_to,rationale)
-    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@rationale)
+    (id,company_id,account_code,category,effective_from,effective_to,rationale,status,reviewed_by,reviewed_at)
+    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@rationale,'PENDING',NULL,NULL)
     ON CONFLICT(id) DO UPDATE SET category=excluded.category,effective_from=excluded.effective_from,
       effective_to=excluded.effective_to,rationale=excluded.rationale
     WHERE ifrs18_account_mappings.company_id=excluded.company_id
