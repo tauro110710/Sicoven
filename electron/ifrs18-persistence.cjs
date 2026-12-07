@@ -103,7 +103,7 @@ function initializeIfrs18PresentationSchema(db) {
 
 const IFRS18_CATEGORIES = new Set(['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS']);
 function isIsoDate(value) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
   const date = new Date(String(value) + 'T00:00:00.000Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
@@ -254,6 +254,8 @@ module.exports = {
   initializeIfrs18PresentationSchema,
   validateIfrs18CompanyConfig,
   saveIfrs18CompanyConfig,
+  listIfrs18Mappings,
+  saveIfrs18Mapping,
   validateIfrs18Mpm,
   listIfrs18Mpm,
   saveIfrs18Mpm
