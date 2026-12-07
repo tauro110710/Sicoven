@@ -8,8 +8,8 @@
  * changes journal entries, or migrates prior accounting balances.
  *
  * Schema is intentionally versioned and idempotent: existing SICOVEN files
- * receive only new tables/indexes. Account mapping decisions are date-effective
- * and audit-ready; report-specific MPM disclosures are separate from ledger data.
+ * receive only new tables/indexes. Account mapping decisions are date-effective; MPM disclosures are separate from ledger data. The old audit columns
+ * remain in SQLite for backward compatibility but are ignored by this single-accountant workflow.
  */
 const IFRS18_SCHEMA_VERSION = 1;
 
