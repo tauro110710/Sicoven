@@ -27,12 +27,13 @@ import { ModuleUsageInstructions } from './components/ModuleUsageInstructions';
 import { InventoryBcvGlobalSync } from './components/Inventario/InventoryBcvGlobalSync';
 import { IvaDeclaracionesView } from './components/Tributario/IvaDeclaracionesView';
 import { HistoricalVat31DiagnosticView } from './components/Tributario/HistoricalVat31DiagnosticView';
+import { Ifrs18MappingManager } from './components/Balances/Ifrs18MappingManager';
 
 const AppContent: React.FC<{ auth: {token:string; user:AuthUser}; logout: () => Promise<void> }> = ({ auth, logout }) => {
   const [showAdmins, setShowAdmins] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('diario');
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState(false);
-  const { currentCompany, companies, isStorageReady, storageError } = useAccounting();
+  const { currentCompany, companies, accounts, isStorageReady, storageError } = useAccounting();
   const [accessibleCompanies, setAccessibleCompanies] = useState<Array<{ id: string; name: string; rif: string }>>([]);
   const [tenantMigration, setTenantMigration] = useState<{
     loading: boolean; required: boolean; blocked: string | null;
@@ -148,6 +149,8 @@ const AppContent: React.FC<{ auth: {token:string; user:AuthUser}; logout: () => 
         return <LibroMayorView />;
       case 'balances':
         return <BalancesView />;
+      case 'ifrs18-mapping':
+        return <Ifrs18MappingManager companyId={currentCompany.id} token={auth.token} accounts={accounts.map(a => ({ code: a.code, name: a.name }))} />;
       case 'tesoreria':
         return <TesoreriaView />;
       case 'conciliacion':
