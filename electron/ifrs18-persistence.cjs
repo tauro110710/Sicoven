@@ -126,6 +126,10 @@ function listIfrs18Mappings(db, companyId) {
 }
 function saveIfrs18Mapping(db, mapping) {
   validateIfrs18Mapping(mapping);
+  // Account codes are canonicalized before overlap checks and persistence.
+  // Prevents visually identical codes with surrounding whitespace from
+  // creating separate classification histories.
+  mapping = { ...mapping, id: String(mapping.id).trim(), companyId: String(mapping.companyId).trim(), accountCode: String(mapping.accountCode).trim() };
   initializeIfrs18PresentationSchema(db);
   const overlaps = db.prepare(`SELECT id FROM ifrs18_account_mappings
     WHERE company_id=? AND account_code=? AND id<>?
@@ -163,7 +167,7 @@ function validateIfrs18Mpm(measure) {
   for (const field of ['measureName','definition','calculationMethod','managementReason']) {
     if (!String(measure[field] || '').trim()) throw new TypeError('Complete el campo MPM: ' + field + '.');
   }
-  if (measure.amount === '' || measure.amount === null || measure.amount === undefined ||
+  if ((typeof measure.amount === 'string' && measure.amount.trim() === '') || measure.amount === null || measure.amount === undefined ||
       !Number.isFinite(Number(measure.amount))) throw new TypeError('El importe de la medida MPM debe ser numérico.');
   for (const field of ['taxEffect','nonControllingInterestsEffect']) {
     if (measure[field] !== null && measure[field] !== undefined && measure[field] !== '' &&
@@ -173,7 +177,7 @@ function validateIfrs18Mpm(measure) {
   try { reconciliation = typeof measure.reconciliation === 'string' ? JSON.parse(measure.reconciliation) : measure.reconciliation; }
   catch { throw new TypeError('La conciliación MPM debe contener JSON válido.'); }
   if (!Array.isArray(reconciliation) || reconciliation.length === 0 ||
-      reconciliation.some(row => !row || !String(row.label || '').trim() || row.amount === '' ||
+      reconciliation.some(row => !row || !String(row.label || '').trim() || (typeof row.amount === 'string' && row.amount.trim() === '') ||
         row.amount === null || row.amount === undefined || !Number.isFinite(Number(row.amount)))) {
     throw new TypeError('Agregue al menos una línea de conciliación con concepto e importe numérico.');
   }
