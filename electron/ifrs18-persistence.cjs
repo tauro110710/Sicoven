@@ -103,12 +103,17 @@ function initializeIfrs18PresentationSchema(db) {
 
 const IFRS18_CATEGORIES = new Set(['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS']);
 const IFRS18_MAPPING_STATUSES = new Set(['PENDING','REVIEWED','APPROVED']);
+function isIsoDate(value) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
+  const date = new Date(String(value) + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 function validateIfrs18Mapping(mapping) {
   if (!mapping || !String(mapping.id || '').trim() || !String(mapping.companyId || '').trim() ||
       !String(mapping.accountCode || '').trim()) throw new TypeError('El mapeo requiere ID, empresa y cuenta.');
   if (!IFRS18_CATEGORIES.has(mapping.category)) throw new TypeError('Categoría NIIF 18 inválida.');
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(mapping.effectiveFrom || '') ||
-      (mapping.effectiveTo && !/^\\d{4}-\\d{2}-\\d{2}$/.test(mapping.effectiveTo)) ||
+  if (!isIsoDate(mapping.effectiveFrom) ||
+      (mapping.effectiveTo && !isIsoDate(mapping.effectiveTo)) ||
       (mapping.effectiveTo && mapping.effectiveTo < mapping.effectiveFrom)) throw new TypeError('Rango de vigencia inválido.');
   if (!IFRS18_MAPPING_STATUSES.has(mapping.status)) throw new TypeError('Estado de revisión inválido.');
   if (mapping.status === 'APPROVED' && (!String(mapping.rationale || '').trim() ||
@@ -158,7 +163,7 @@ function validateIfrs18CompanyConfig(config) {
   if (!['IFRS_FULL', 'OTHER'].includes(config.adoptedFramework)) {
     throw new TypeError('Marco contable no reconocido para la configuración NIIF 18.');
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(config.adoptionEffectiveDate || '')) {
+  if (!isIsoDate(config.adoptionEffectiveDate)) {
     throw new TypeError('Fecha de adopción NIIF 18 inválida.');
   }
   if (!['RESTATED_2026', 'NO_COMPARATIVE'].includes(config.comparativePolicy)) {
