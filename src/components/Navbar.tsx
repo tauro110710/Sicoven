@@ -79,6 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'diario', label: 'Libro Diario', icon: BookOpen },
     { id: 'mayor', label: 'Libro Mayor', icon: ListTree },
     { id: 'balances', label: 'Balances VEN-NIF', icon: Scale },
+    { id: 'ifrs18-mapping', label: 'Mapeo NIIF 18 · 2027', icon: FileCheck },
     { id: 'tesoreria', label: 'Tesorería', icon: Wallet },
     { id: 'conciliacion', label: 'Conciliación Bancaria', icon: Landmark },
     { id: 'compras', label: 'Libro de Compras', icon: ShoppingCart },
