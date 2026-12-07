@@ -30,7 +30,7 @@ La suite cubre fechas calendario, vigencia de mapeos, subtotales/categorías, in
 
 1. Validar el módulo con ejecución local de test, TypeScript y build.
 2. Diseñar persistencia SQLite aditiva y migración segura para mappings/configuración por empresa.
-3. UI de administración de mapeo con estados pendiente/revisado/aprobado.
+3. UI de administración de mapeo con clasificación directa por el contador.
 4. Integrar la salida del motor con el Estado de Resultados existente y exportación PDF.
 5. Construir comparativo 2026 reexpresado bajo presentación NIIF 18 y conciliación con reporte anterior.
 6. Revisar IAS 7, MPM y notas requeridas en bloques separados.
@@ -72,7 +72,7 @@ El repositorio SQLite ya ofrece funciones para:
 - Listar los mapeos de una empresa ordenados por cuenta y fecha.
 - Validar y guardar un mapeo de cuenta/categoría con rango de vigencia.
 - Rechazar periodos que se solapen para una misma cuenta y empresa.
-- Requerir fundamento, usuario revisor y fecha para clasificaciones aprobadas.
+- Requerir fundamento, sin usuario revisor ni fecha de aprobación.
 - Evitar que un ID existente se reasigne a otra empresa o cuenta.
 - Ejecutar escrituras parametrizadas, no interpolar los valores del usuario en SQL.
 
@@ -132,7 +132,7 @@ Se añadió `src/components/Balances/Ifrs18StatementView.tsx` y se integró en `
 - Convierte ingresos en contribución positiva y costos/gastos en contribución negativa para la capa de presentación.
 - Consulta mapeos vigentes desde SQLite mediante el bridge autenticado de la empresa activa.
 - Presenta categorías y subtotales de operación, antes de financiación e impuesto, antes de impuesto y resultado del período.
-- Bloquea la emisión final visual si hay cuentas sin mapeo o sin aprobación completa; muestra los códigos pendientes.
+- Bloquea la emisión final visual si hay cuentas sin mapeo o sin mapeo; muestra los códigos pendientes.
 - Mantiene la presentación histórica VEN-NIF/NIC 1 y los asientos sin modificación.
 
 Se pasó el token de sesión al módulo de balances desde `App.tsx`.
