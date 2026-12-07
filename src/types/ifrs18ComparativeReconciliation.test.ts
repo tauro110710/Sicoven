@@ -51,7 +51,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
         operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
         financingNet: 0, profitBeforeIncomeTaxes: 0,
         incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 0
-      }, unmappedAccountCodes: [], unapprovedAccountCodes: [], readyForFinalReport: true
+      }, unmappedAccountCodes: [], readyForFinalReport: true
     };
     assert.throws(() => buildIfrs18ComparativeReconciliation([
       { code: '4.1', label: 'A', legacyAmount: 1 },
