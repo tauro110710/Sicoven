@@ -5,6 +5,7 @@ import type { Company } from '../../types/accounting';
 import { exportIfrs18StatementPdf } from '../../utils/pdfGenerator';
 
 type Props = {
+  company: Company;
   companyId: string;
   token: string;
   reportDate: string;
