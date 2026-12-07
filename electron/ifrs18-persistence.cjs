@@ -12,7 +12,7 @@
  * MPM disclosures are separate from ledger data. Legacy audit columns remain
  * untouched for database compatibility and are not used in the accountant workflow.
  */
-const IFRS18_SCHEMA_VERSION = 1;
+const IFRS18_SCHEMA_VERSION = 2;
 
 function initializeIfrs18PresentationSchema(db) {
   if (!db || typeof db.exec !== 'function' || typeof db.prepare !== 'function') {
@@ -97,6 +97,33 @@ function initializeIfrs18PresentationSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_ifrs18_transition_company_period
       ON ifrs18_transition_reconciliations(company_id, comparative_period_start, comparative_period_end);
   `);
+
+  // Upgrade the early draft schema in-place while preserving company settings.
+  // This table is additive and contains no journal or balance data.
+  const metaTable = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='ifrs18_presentation_meta'");
+  if (typeof metaTable.get === 'function') {
+    const current = metaTable.get();
+    if (current && current.sql && !current.sql.includes("'VEN_NIF'")) {
+      db.exec(`
+        BEGIN IMMEDIATE;
+        CREATE TABLE ifrs18_presentation_meta_v2 (
+          company_id TEXT PRIMARY KEY,
+          schema_version INTEGER NOT NULL,
+          adopted_framework TEXT NOT NULL CHECK (adopted_framework IN ('IFRS_FULL','VEN_NIF','OTHER')),
+          adoption_effective_date TEXT NOT NULL,
+          comparative_policy TEXT NOT NULL CHECK (comparative_policy IN ('RESTATED_2026','NO_COMPARATIVE')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO ifrs18_presentation_meta_v2
+          (company_id,schema_version,adopted_framework,adoption_effective_date,comparative_policy,updated_at)
+        SELECT company_id,schema_version,adopted_framework,adoption_effective_date,comparative_policy,updated_at
+        FROM ifrs18_presentation_meta;
+        DROP TABLE ifrs18_presentation_meta;
+        ALTER TABLE ifrs18_presentation_meta_v2 RENAME TO ifrs18_presentation_meta;
+        COMMIT;
+      `);
+    }
+  }
 
   return IFRS18_SCHEMA_VERSION;
 }
