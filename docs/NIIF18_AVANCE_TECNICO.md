@@ -65,3 +65,17 @@ Se añadieron pruebas Node para el DDL idempotente, configuración inválida y u
 El inicializador aditivo se conectó desde `electron/tenant-schema.cjs` al proceso `initializeTenantDatabase(db)`, junto a los demás módulos persistentes por empresa. La base suministrada sigue siendo la que resuelve el runtime de tenant; el módulo NIIF 18 no abre bases por su cuenta.
 
 **Pendiente de validar con ejecución local:** arranque sobre instalación nueva, apertura de archivo SICOVEN existente, chequeo de integridad, migración multiempresa, test suite, type check y build. El siguiente paso es implementar IPC autenticado y UI de clasificación sin exponer acceso directo a SQLite desde React.
+
+## Incremento 3: operaciones de persistencia para mapeos
+
+El repositorio SQLite ya ofrece funciones para:
+- Listar los mapeos de una empresa ordenados por cuenta y fecha.
+- Validar y guardar un mapeo de cuenta/categoría con rango de vigencia.
+- Rechazar periodos que se solapen para una misma cuenta y empresa.
+- Requerir fundamento, usuario revisor y fecha para clasificaciones aprobadas.
+- Evitar que un ID existente se reasigne a otra empresa o cuenta.
+- Ejecutar escrituras parametrizadas, no interpolar los valores del usuario en SQL.
+
+Se añadieron pruebas dirigidas a solapamientos, integridad de identidad y aprobación documentada.
+
+**Aún no está expuesto por IPC al renderer ni hay una pantalla React de clasificación.** Es una capa de persistencia que necesita el siguiente paso de integración con sesión autenticada, tenant seleccionado y auditoría de usuario. No se debe marcar como funcionalidad visible terminada hasta completar ese flujo y ejecutar los tests.
