@@ -31,6 +31,22 @@ describe('NIIF 18 comparative transition worksheet', () => {
     assert.deepEqual(legacy, snapshot);
   });
 
+  it('rejects legacy lines without a label and invalid presentation lines', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [], totals: {
+        operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
+        financingNet: 0, profitBeforeIncomeTaxes: 0,
+        incomeTax: 0, profitFromContinuingOperations: 0, discontinuedOperations: 0, profitForPeriod: 0
+      }, unmappedAccountCodes: [], readyForFinalReport: true
+    };
+    assert.throws(() => buildIfrs18ComparativeReconciliation([
+      { code: '4.1', label: ' ', legacyAmount: 1 }
+    ], presentation));
+    assert.throws(() => buildIfrs18ComparativeReconciliation([], {
+      ...presentation, lines: [{ accountCode: '4.1', label: 'Ventas', amount: NaN, category: 'OPERATING' }]
+    }));
+  });
+
   it('blocks incomplete comparatives when mappings are missing', () => {
     const presentation: Ifrs18PresentationResult = {
       lines: [],
