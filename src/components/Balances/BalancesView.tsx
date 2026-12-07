@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Ifrs18StatementView } from './Ifrs18StatementView';
 import { useAccounting } from '../../context/AccountingContext';
 import {
   Scale,
@@ -36,10 +37,10 @@ import {
   exportBalanceGeneralPdf
 } from '../../utils/pdfGenerator';
 
-export const BalancesView: React.FC = () => {
+export const BalancesView: React.FC<{ token: string }> = ({ token }) => {
   const { currentCompany, accounts, journalEntries, displayCurrency } = useAccounting();
 
-  const [activeReport, setActiveReport] = useState<'COMPROBACION' | 'AJUSTADO' | 'GENERAL' | 'HISTORICO' | 'ANUAL' | 'FLUJO'>('COMPROBACION');
+  const [activeReport, setActiveReport] = useState<'COMPROBACION' | 'AJUSTADO' | 'GENERAL' | 'HISTORICO' | 'ANUAL' | 'FLUJO' | 'IFRS18'>('COMPROBACION');
   const [isAdjustmentModalOpen, setIsAdjustmentModalOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
@@ -236,6 +237,14 @@ export const BalancesView: React.FC = () => {
     return <ReportErrorBoundary title="Reportes Anuales" onBack={() => setActiveReport("GENERAL")}><AnnualReportsView onBack={() => setActiveReport("GENERAL")} /></ReportErrorBoundary>;
   }
 
+  if (activeReport === "IFRS18") {
+    const sourceLines = resultAccountBalances.filter(a => ['INGRESOS', 'COSTOS', 'GASTOS'].includes(a.type)).map(a => ({
+      accountCode: a.code, label: a.name,
+      amount: a.type === 'INGRESOS' ? a.adjustedCreditBs - a.adjustedDebitBs : a.adjustedDebitBs - a.adjustedCreditBs
+    }));
+    return <ReportErrorBoundary title="Estado de resultados NIIF 18" onBack={() => setActiveReport("GENERAL")}><Ifrs18StatementView companyId={currentCompany.id} token={token} reportDate={reportScaleDate} sourceLines={sourceLines} currency={displayCurrency === 'USD' ? 'USD' : 'BS'} /></ReportErrorBoundary>;
+  }
+
   if (activeReport === "FLUJO") {
     return <ReportErrorBoundary title="Flujo de Efectivo" onBack={() => setActiveReport("GENERAL")}><CashFlowStatementView onBack={() => setActiveReport("GENERAL")} /></ReportErrorBoundary>;
   }
@@ -350,6 +359,14 @@ export const BalancesView: React.FC = () => {
           >
             <FileCheck className="w-4 h-4 text-emerald-500" />
             5. Reportes Anuales
+          </button>
+
+          <button
+            onClick={() => setActiveReport('IFRS18')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${activeReport === 'IFRS18' ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+          >
+            <FileCheck className="w-4 h-4 text-violet-500" />
+            Estado de resultados NIIF 18
           </button>
 
           <button
