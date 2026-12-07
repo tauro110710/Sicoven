@@ -1,0 +1,61 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildIfrs18ComparativeReconciliation } from './ifrs18ComparativeReconciliation';
+import type { Ifrs18PresentationResult } from './ifrs18Presentation';
+
+describe('NIIF 18 comparative transition worksheet', () => {
+  it('reconciles by account code without rewriting legacy lines', () => {
+    const legacy = [
+      { code: '4.1', label: 'Ventas', legacyAmount: 100 },
+      { code: '5.1', label: 'Gastos', legacyAmount: -40 }
+    ];
+    const snapshot = structuredClone(legacy);
+    const presentation: Ifrs18PresentationResult = {
+      lines: [
+        { accountCode: '4.1', label: 'Ventas', amount: 100, category: 'OPERATING' },
+        { accountCode: '5.1', label: 'Gastos', amount: -40, category: 'OPERATING' }
+      ],
+      totals: {
+        operatingProfit: 60, profitBeforeFinancingAndIncomeTaxes: 60,
+        financingNet: 0, profitBeforeIncomeTaxes: 60,
+        incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 60
+      },
+      unmappedAccountCodes: [], unapprovedAccountCodes: [], readyForFinalReport: true
+    };
+    const result = buildIfrs18ComparativeReconciliation(legacy, presentation);
+    assert.equal(result.legacyProfit, 60);
+    assert.equal(result.ifrs18Profit, 60);
+    assert.equal(result.totalPresentationDifference, 0);
+    assert.equal(result.blocked, false);
+    assert.deepEqual(legacy, snapshot);
+  });
+
+  it('blocks incomplete comparatives and reports missing/unapproved mappings', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [],
+      totals: {
+        operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
+        financingNet: 0, profitBeforeIncomeTaxes: 0,
+        incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 0
+      },
+      unmappedAccountCodes: ['6.2'], unapprovedAccountCodes: ['4.1'], readyForFinalReport: false
+    };
+    const result = buildIfrs18ComparativeReconciliation([], presentation);
+    assert.equal(result.blocked, true);
+    assert.equal(result.blockers.length, 3);
+  });
+
+  it('rejects duplicate account codes in the legacy source', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [], totals: {
+        operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
+        financingNet: 0, profitBeforeIncomeTaxes: 0,
+        incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 0
+      }, unmappedAccountCodes: [], unapprovedAccountCodes: [], readyForFinalReport: true
+    };
+    assert.throws(() => buildIfrs18ComparativeReconciliation([
+      { code: '4.1', label: 'A', legacyAmount: 1 },
+      { code: '4.1', label: 'B', legacyAmount: 2 }
+    ], presentation));
+  });
+});
