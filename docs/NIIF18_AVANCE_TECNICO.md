@@ -95,3 +95,17 @@ Controles implementados:
 - Al aprobar, se registra el usuario de sesión y la fecha de aprobación.
 
 **Pendiente:** pantalla React, auditoría append-only explícita de cambios en mapeos, pruebas de IPC con runtime real y ejecución local de test/build. El bridge queda listo para que la interfaz no tenga acceso directo a SQLite.
+
+
+## Incremento 5: interfaz de administración de mapeos (componente React preparado)
+
+Se añadió `src/components/Balances/Ifrs18MappingManager.tsx` con:
+- Selector de cuentas del catálogo contable existente.
+- Clasificación en las cinco categorías NIIF 18, con explicación resumida.
+- Fechas de vigencia y validación del rango.
+- Fundamento/juicio contable obligatorio en la captura.
+- Estado pendiente, revisado o aprobado; la aprobación final se valida también en IPC/SQLite.
+- Consulta y guardado mediante el puente Electron, nunca con SQL desde el renderer.
+- Tabla de mapeos registrados, alertas de error y advertencia de que no se genera todavía el Estado NIIF 18.
+
+**Estado honesto:** el componente fue añadido al repositorio, pero aún no está montado en la navegación de SICOVEN ni validado con TypeScript/build. El siguiente paso es conectarlo a la sesión autenticada y al módulo de reportes, después de confirmar el contrato exacto del bridge y ejecutar los controles de calidad. No se debe presentar como pantalla accesible al usuario hasta ese punto.
