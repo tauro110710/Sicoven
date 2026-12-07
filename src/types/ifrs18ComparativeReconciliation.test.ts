@@ -91,6 +91,6 @@ describe('NIIF 18 comparative integrity checks', () => {
     };
     const result = buildIfrs18ComparativeReconciliation([{ code: '4.1', label: 'Ventas', legacyAmount: 90 }], presentation);
     assert.equal(result.blocked, true);
-    assert.ok(result.blockers.some(message => message.includes('no concilian'));
+    assert.ok(result.blockers.some(message => message.includes('no concilian')));
   });
 });
