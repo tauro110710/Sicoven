@@ -132,6 +132,8 @@ contextBridge.exposeInMainWorld('sicovenStore', Object.freeze({
   getActiveCompany: (token) => ipcRenderer.invoke('sicoven:company-get-active', token),
   updateCompanyMetadata: (token, input) => invokeRecoverableCompanyMetadata(token, input),
   listAuditEvents: (token, limit) => ipcRenderer.invoke('sicoven:audit-list', token, limit),
+  listIfrs18Mappings: (token) => ipcRenderer.invoke('sicoven:ifrs18-mapping-list', token),
+  saveIfrs18Mapping: (token, input) => ipcRenderer.invoke('sicoven:ifrs18-mapping-save', token, input),
   recordAuditCorrection: (token, input) => invokeRecoverableOperation('sicoven:audit-record-correction', token, input),
   createCorrectionCase: (token, input) => invokeRecoverableOperation('sicoven:correction-case-create', token, input),
   reviewCorrectionCase: (token, input) => ipcRenderer.invoke('sicoven:correction-case-review', token, input),
