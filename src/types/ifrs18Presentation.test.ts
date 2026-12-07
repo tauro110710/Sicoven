@@ -73,6 +73,19 @@ describe('NIIF 18 presentation domain', () => {
     assert.deepEqual(result.unmappedAccountCodes, ['4.2']);
   });
 
+  it('rejects source lines without an account code or label', () => {
+    assert.throws(() => buildIfrs18Presentation(
+      [{ accountCode: '', label: 'Ingreso', amount: 10 }],
+      [{ accountCode: '', category: 'OPERATING', effectiveFrom: '2027-01-01' }],
+      '2027-12-31'
+    ), /código de cuenta y descripción/);
+    assert.throws(() => buildIfrs18Presentation(
+      [{ accountCode: '4.1', label: '  ', amount: 10 }],
+      [makeMapping('4.1', 'OPERATING')],
+      '2027-12-31'
+    ), /código de cuenta y descripción/);
+  });
+
   it('rejects invalid report date and non-finite amounts', () => {
     assert.throws(() => buildIfrs18Presentation([], [], '2027-02-30'));
     assert.throws(() => buildIfrs18Presentation(
