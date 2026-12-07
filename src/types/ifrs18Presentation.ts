@@ -39,6 +39,7 @@ export interface Ifrs18StatementTotals {
   financingNet: number;
   profitBeforeIncomeTaxes: number;
   incomeTax: number;
+  profitFromContinuingOperations: number;
   discontinuedOperations: number;
   profitForPeriod: number;
 }
@@ -113,7 +114,8 @@ export function buildIfrs18Presentation(
   const discontinuedOperations = sum('DISCONTINUED_OPERATIONS');
   const profitBeforeFinancingAndIncomeTaxes = operatingProfit + investingNet;
   const profitBeforeIncomeTaxes = profitBeforeFinancingAndIncomeTaxes + financingNet;
-  const profitForPeriod = profitBeforeIncomeTaxes + incomeTax + discontinuedOperations;
+  const profitFromContinuingOperations = profitBeforeIncomeTaxes + incomeTax;
+  const profitForPeriod = profitFromContinuingOperations + discontinuedOperations;
 
   return {
     lines,
@@ -123,6 +125,7 @@ export function buildIfrs18Presentation(
       financingNet,
       profitBeforeIncomeTaxes,
       incomeTax,
+      profitFromContinuingOperations,
       discontinuedOperations,
       profitForPeriod
     },
