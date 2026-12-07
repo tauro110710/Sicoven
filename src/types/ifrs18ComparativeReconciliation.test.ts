@@ -94,3 +94,36 @@ describe('NIIF 18 comparative integrity checks', () => {
     assert.ok(result.blockers.some(message => message.includes('no concilian')));
   });
 });
+
+
+describe('NIIF 18 comparative line-set completeness', () => {
+  const zeroTotals = {
+    operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
+    financingNet: 0, profitBeforeIncomeTaxes: 0,
+    incomeTax: 0, profitFromContinuingOperations: 0,
+    discontinuedOperations: 0, profitForPeriod: 0
+  };
+  it('blocks when a legacy comparative account is omitted from the mapped presentation even if totals happen to match', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [{ accountCode: '4.1', label: 'Ventas', amount: 100, category: 'OPERATING' }],
+      totals: { ...zeroTotals, operatingProfit: 100, profitBeforeFinancingAndIncomeTaxes: 100, profitBeforeIncomeTaxes: 100, profitFromContinuingOperations: 100, profitForPeriod: 100 },
+      unmappedAccountCodes: [], readyForFinalReport: true
+    };
+    const result = buildIfrs18ComparativeReconciliation([
+      { code: '4.1', label: 'Ventas', legacyAmount: 110 },
+      { code: '5.1', label: 'Gastos históricos omitidos', legacyAmount: -10 }
+    ], presentation);
+    assert.equal(result.blocked, true);
+    assert.ok(result.blockers.some(message => message.includes('Cuentas históricas omitidas') && message.includes('5.1')));
+  });
+  it('blocks unexpected presentation account codes not found in the historical comparative', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [{ accountCode: '4.1', label: 'Ventas', amount: 100, category: 'OPERATING' }, { accountCode: '4.2', label: 'Ajuste extra', amount: -10, category: 'OPERATING' }],
+      totals: { ...zeroTotals, operatingProfit: 90, profitBeforeFinancingAndIncomeTaxes: 90, profitBeforeIncomeTaxes: 90, profitFromContinuingOperations: 90, profitForPeriod: 90 },
+      unmappedAccountCodes: [], readyForFinalReport: true
+    };
+    const result = buildIfrs18ComparativeReconciliation([{ code: '4.1', label: 'Ventas', legacyAmount: 90 }], presentation);
+    assert.equal(result.blocked, true);
+    assert.ok(result.blockers.some(message => message.includes('Cuentas de presentación no incluidas') && message.includes('4.2')));
+  });
+});
