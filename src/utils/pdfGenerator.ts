@@ -1144,7 +1144,7 @@ export async function exportIfrs18StatementPdf(
   totals: Array<{ label: string; value: number }>,
   unmappedAccountCodes: string[],
   comparative?: {
-    lines: Array<{ code: string; label: string; legacyAmount: number; ifrs18Amount: number; presentationDifference: number }>;
+    lines: Array<{ code: string; label: string; legacyAmount: number; ifrs18Amount: number; ifrs18Category: string; presentationDifference: number }>;
     legacyProfit: number; ifrs18Profit: number; totalPresentationDifference: number; blocked: boolean; blockers: string[];
   }
 ): Promise<void> {
@@ -1208,12 +1208,12 @@ export async function exportIfrs18StatementPdf(
     }
     autoTable(doc, {
       startY: comparative.blocked ? compareY + 5 : compareY,
-      head: [['Cuenta','Histórico 2026','Presentación NIIF 18','Diferencia']],
-      body: comparative.lines.map(row => [row.code+' · '+row.label,formatNumberVe(row.legacyAmount),formatNumberVe(row.ifrs18Amount),formatNumberVe(row.presentationDifference)]),
-      foot: [['Resultado del período',formatNumberVe(comparative.legacyProfit),formatNumberVe(comparative.ifrs18Profit),formatNumberVe(comparative.totalPresentationDifference)]],
+      head: [['Cuenta','Categoría NIIF 18','Histórico 2026','Presentación NIIF 18','Diferencia']],
+      body: comparative.lines.map(row => [row.code+' · '+row.label,categoryLabels[row.ifrs18Category] || row.ifrs18Category,formatNumberVe(row.legacyAmount),formatNumberVe(row.ifrs18Amount),formatNumberVe(row.presentationDifference)]),
+      foot: [['Resultado del período','—',formatNumberVe(comparative.legacyProfit),formatNumberVe(comparative.ifrs18Profit),formatNumberVe(comparative.totalPresentationDifference)]],
       theme: 'grid', styles: { fontSize: 7.5, cellPadding: 2 },
       headStyles: { fillColor: [15,23,42], textColor: [255,255,255], fontStyle: 'bold' },
-      columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 35, halign: 'right' }, 2: { cellWidth: 42, halign: 'right' }, 3: { cellWidth: 30, halign: 'right' } },
+      columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 38 }, 2: { cellWidth: 30, halign: 'right' }, 3: { cellWidth: 35, halign: 'right' }, 4: { cellWidth: 25, halign: 'right' } },
       margin: { left: 14, right: 14, bottom: 20 }
     });
   }
