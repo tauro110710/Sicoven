@@ -94,4 +94,23 @@ describe('NIIF 18 presentation domain', () => {
       '2027-12-31'
     ));
   });
+
+
+  it('selects the mapping effective in 2026 for the comparative and the new mapping in 2027', () => {
+    const mappings: Ifrs18AccountMapping[] = [
+      { accountCode: '4.1', category: 'OPERATING', effectiveFrom: '2026-01-01', effectiveTo: '2026-12-31' },
+      { accountCode: '4.1', category: 'INVESTING', effectiveFrom: '2027-01-01' }
+    ];
+    assert.equal(resolveIfrs18Mapping(mappings, '4.1', '2026-12-31')?.category, 'OPERATING');
+    assert.equal(resolveIfrs18Mapping(mappings, '4.1', '2027-01-01')?.category, 'INVESTING');
+  });
+
+  it('does not guess when effective periods overlap', () => {
+    const mappings: Ifrs18AccountMapping[] = [
+      { accountCode: '4.1', category: 'OPERATING', effectiveFrom: '2026-01-01' },
+      { accountCode: '4.1', category: 'INVESTING', effectiveFrom: '2027-01-01' }
+    ];
+    assert.equal(resolveIfrs18Mapping(mappings, '4.1', '2027-06-30'), undefined);
+  });
+
 });
