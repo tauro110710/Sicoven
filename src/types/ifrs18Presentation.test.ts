@@ -112,5 +112,17 @@ describe('NIIF 18 presentation domain', () => {
     ];
     assert.equal(resolveIfrs18Mapping(mappings, '4.1', '2027-06-30'), undefined);
   });
+  it('normalizes whitespace around source and mapping account codes', () => {
+    const result = buildIfrs18Presentation(
+      [{ accountCode: ' 4.1 ', label: '  Ingreso  ', amount: 12 }],
+      [{ accountCode: '4.1 ', category: 'OPERATING', effectiveFrom: '2027-01-01' }],
+      '2027-12-31'
+    );
+    assert.equal(result.readyForFinalReport, true);
+    assert.equal(result.lines[0].accountCode, '4.1');
+    assert.equal(result.lines[0].label, 'Ingreso');
+    assert.deepEqual(result.unmappedAccountCodes, []);
+  });
+
 
 });
