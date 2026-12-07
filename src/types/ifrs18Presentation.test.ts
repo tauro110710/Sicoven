@@ -8,18 +8,10 @@ import {
   type Ifrs18PnlLine
 } from './ifrs18Presentation';
 
-const approvedMapping = (
+const mapping = (
   accountCode: string,
   category: Ifrs18AccountMapping['category']
-): Ifrs18AccountMapping => ({
-  accountCode,
-  category,
-  effectiveFrom: '2027-01-01',
-  status: 'APPROVED',
-  rationale: 'Clasificación documentada y aprobada para el caso de prueba.',
-  reviewedBy: 'QA',
-  reviewedAt: '2026-12-01'
-});
+): Ifrs18AccountMapping => ({ accountCode, category, effectiveFrom: '2027-01-01' });
 
 describe('NIIF 18 presentation domain', () => {
   it('validates actual ISO calendar dates', () => {
@@ -29,7 +21,7 @@ describe('NIIF 18 presentation domain', () => {
   });
 
   it('resolves mapping only within its effective period', () => {
-    const mapping = approvedMapping('4.1', 'OPERATING');
+    const mapping = mapping('4.1', 'OPERATING');
     assert.equal(resolveIfrs18Mapping([mapping], '4.1', '2026-12-31'), undefined);
     assert.equal(resolveIfrs18Mapping([mapping], '4.1', '2027-01-01'), mapping);
   });
@@ -63,7 +55,7 @@ describe('NIIF 18 presentation domain', () => {
     assert.deepEqual(source, before);
   });
 
-  it('blocks final presentation when accounts are unmapped or not approved', () => {
+  it('blocks final presentation only when accounts are unmapped', () => {
     const result = buildIfrs18Presentation(
       [
         { accountCode: '4.1', label: 'Ingreso', amount: 10 },
@@ -73,14 +65,11 @@ describe('NIIF 18 presentation domain', () => {
         accountCode: '4.1',
         category: 'OPERATING',
         effectiveFrom: '2027-01-01',
-        status: 'PENDING',
-        rationale: ''
       }],
       '2027-12-31'
     );
     assert.equal(result.readyForFinalReport, false);
     assert.deepEqual(result.unmappedAccountCodes, ['4.2']);
-    assert.deepEqual(result.unapprovedAccountCodes, ['4.1']);
   });
 
   it('rejects invalid report date and non-finite amounts', () => {
