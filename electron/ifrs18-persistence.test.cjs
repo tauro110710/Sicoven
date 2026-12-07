@@ -59,3 +59,32 @@ test('saves configuration through parameterized upsert only', () => {
   assert.equal(params.schemaVersion, IFRS18_SCHEMA_VERSION);
   assert.doesNotMatch(sql, /company-test/);
 });
+
+test('mapping persistence rejects overlapping effective periods and keeps company/account identity fixed', () => {
+  const db = {
+    exec() {},
+    prepare(sql) {
+      if (sql.includes('SELECT id FROM ifrs18_account_mappings')) {
+        return { all(companyId, accountCode, id, end, start) {
+          return companyId === 'co' && accountCode === '100' && start <= '2027-01-01' && end >= '2027-01-01'
+            ? [{ id: 'existing' }] : [];
+        }};
+      }
+      if (sql.includes('INSERT INTO ifrs18_account_mappings')) return { run() {} };
+      if (sql.includes('SELECT company_id,account_code')) return { get() { return { company_id: 'co', account_code: '100' }; }};
+      if (sql.includes('SELECT id, company_id AS companyId')) return { all() { return []; }};
+      throw new Error('Unexpected SQL: ' + sql);
+    }
+  };
+  const mapping = { id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
+    effectiveFrom: '2027-01-01', status: 'PENDING', rationale: '' };
+  assert.throws(() => saveIfrs18Mapping(db, mapping), /solapa/);
+  assert.deepEqual(listIfrs18Mappings(db, 'co'), []);
+});
+
+test('approved mapping requires rationale and reviewer audit details', () => {
+  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
+    id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
+    effectiveFrom: '2027-01-01', status: 'APPROVED', rationale: ''
+  }), /fundamento/);
+});
