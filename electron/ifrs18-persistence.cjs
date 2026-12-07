@@ -116,6 +116,11 @@ function validateIfrs18Mapping(mapping) {
       (mapping.effectiveTo && !isIsoDate(mapping.effectiveTo)) ||
       (mapping.effectiveTo && mapping.effectiveTo < mapping.effectiveFrom)) throw new TypeError('Rango de vigencia inválido.');
   if (!IFRS18_MAPPING_STATUSES.has(mapping.status)) throw new TypeError('Estado de revisión inválido.');
+  if (mapping.status === 'REVIEWED' && (!String(mapping.rationale || '').trim() ||
+      !String(mapping.reviewedBy || '').trim() || !String(mapping.reviewedAt || '').trim())) {
+    throw new TypeError('Un mapeo revisado debe incluir fundamento, revisor y fecha.');
+  }
+  if (mapping.reviewedAt && !isIsoDate(mapping.reviewedAt)) throw new TypeError('Fecha de revisión inválida.');
   if (mapping.status === 'APPROVED' && (!String(mapping.rationale || '').trim() ||
       !String(mapping.reviewedBy || '').trim() || !String(mapping.reviewedAt || '').trim())) {
     throw new TypeError('Un mapeo aprobado debe incluir fundamento, revisor y fecha.');
@@ -138,7 +143,7 @@ function saveIfrs18Mapping(db, mapping) {
       AND COALESCE(effective_to, '9999-12-31') >= ?`)
     .all(mapping.companyId, mapping.accountCode, mapping.id, mapping.effectiveTo || null, mapping.effectiveFrom);
   if (overlaps.length) throw new Error('El rango de vigencia se solapa con otro mapeo de esta cuenta; corrija el historial antes de guardar.');
-  db.prepare(`INSERT INTO ifrs18_account_mappings
+  const write = db.prepare(`INSERT INTO ifrs18_account_mappings
     (id,company_id,account_code,category,effective_from,effective_to,status,rationale,reviewed_by,reviewed_at)
     VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@status,@rationale,@reviewedBy,@reviewedAt)
     ON CONFLICT(id) DO UPDATE SET category=excluded.category,effective_from=excluded.effective_from,
@@ -146,9 +151,11 @@ function saveIfrs18Mapping(db, mapping) {
       reviewed_by=excluded.reviewed_by,reviewed_at=excluded.reviewed_at
     WHERE ifrs18_account_mappings.company_id=excluded.company_id
       AND ifrs18_account_mappings.account_code=excluded.account_code`)
-    .run({ ...mapping, effectiveTo: mapping.effectiveTo || null,
+    ;
+  const result = write.run({ ...mapping, effectiveTo: mapping.effectiveTo || null,
       rationale: mapping.rationale || '', reviewedBy: mapping.reviewedBy || null,
       reviewedAt: mapping.reviewedAt || null });
+  if (result && Number(result.changes) === 0) throw new Error('El mapeo no se guardó: ID existente pertenece a otra empresa o cuenta.');
   const saved = db.prepare('SELECT company_id,account_code FROM ifrs18_account_mappings WHERE id=?').get(mapping.id);
   if (!saved || saved.company_id !== mapping.companyId || saved.account_code !== mapping.accountCode) {
     throw new Error('No se puede reutilizar un ID de mapeo para otra empresa o cuenta.');
