@@ -59,3 +59,9 @@ Se añadieron:
 La persistencia está aislada y **todavía no se invoca desde `electron/main.cjs` ni desde el runtime de empresa**. Antes de conectarla hay que revisar el flujo actual de `initializeTenantDatabase`, el mecanismo de IPC y la separación por tenant para garantizar que se ejecute en la base correcta y bajo sesión autorizada.
 
 Se añadieron pruebas Node para el DDL idempotente, configuración inválida y upsert parametrizado. Tampoco se han ejecutado aún en un checkout local.
+
+### Integración segura del esquema
+
+El inicializador aditivo se conectó desde `electron/tenant-schema.cjs` al proceso `initializeTenantDatabase(db)`, junto a los demás módulos persistentes por empresa. La base suministrada sigue siendo la que resuelve el runtime de tenant; el módulo NIIF 18 no abre bases por su cuenta.
+
+**Pendiente de validar con ejecución local:** arranque sobre instalación nueva, apertura de archivo SICOVEN existente, chequeo de integridad, migración multiempresa, test suite, type check y build. El siguiente paso es implementar IPC autenticado y UI de clasificación sin exponer acceso directo a SQLite desde React.
