@@ -8,7 +8,8 @@ const {
   validateIfrs18CompanyConfig,
   saveIfrs18CompanyConfig,
   listIfrs18Mappings,
-  saveIfrs18Mapping
+  saveIfrs18Mapping,
+  validateIfrs18Mpm
 } = require('./ifrs18-persistence.cjs');
 
 const validConfig = {
@@ -98,4 +99,15 @@ test('mapping classification needs no reviewer, approval or rationale fields', (
     id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
     effectiveFrom: '2027-01-01'
   }));
+});
+
+
+test('MPM persistence rejects empty primary and reconciliation amounts instead of coercing them to zero', () => {
+  const valid = { id: 'mpm-1', companyId: 'co', reportingPeriodStart: '2027-01-01',
+    reportingPeriodEnd: '2027-12-31', measureName: 'EBITDA ajustado', definition: 'Definición',
+    calculationMethod: 'Método', amount: 0, reconciliation: [{ label: 'Resultado operativo', amount: 0 }],
+    taxEffect: null, nonControllingInterestsEffect: null, managementReason: 'Uso gerencial' };
+  assert.doesNotThrow(() => validateIfrs18Mpm(valid));
+  assert.throws(() => validateIfrs18Mpm({ ...valid, amount: '' }), /importe.*numérico/i);
+  assert.throws(() => validateIfrs18Mpm({ ...valid, reconciliation: [{ label: 'Ajuste', amount: '' }] }), /conciliación/i);
 });
