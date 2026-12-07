@@ -101,6 +101,56 @@ function initializeIfrs18PresentationSchema(db) {
   return IFRS18_SCHEMA_VERSION;
 }
 
+const IFRS18_CATEGORIES = new Set(['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS']);
+const IFRS18_MAPPING_STATUSES = new Set(['PENDING','REVIEWED','APPROVED']);
+function validateIfrs18Mapping(mapping) {
+  if (!mapping || !String(mapping.id || '').trim() || !String(mapping.companyId || '').trim() ||
+      !String(mapping.accountCode || '').trim()) throw new TypeError('El mapeo requiere ID, empresa y cuenta.');
+  if (!IFRS18_CATEGORIES.has(mapping.category)) throw new TypeError('Categoría NIIF 18 inválida.');
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(mapping.effectiveFrom || '') ||
+      (mapping.effectiveTo && !/^\\d{4}-\\d{2}-\\d{2}$/.test(mapping.effectiveTo)) ||
+      (mapping.effectiveTo && mapping.effectiveTo < mapping.effectiveFrom)) throw new TypeError('Rango de vigencia inválido.');
+  if (!IFRS18_MAPPING_STATUSES.has(mapping.status)) throw new TypeError('Estado de revisión inválido.');
+  if (mapping.status === 'APPROVED' && (!String(mapping.rationale || '').trim() ||
+      !String(mapping.reviewedBy || '').trim() || !String(mapping.reviewedAt || '').trim())) {
+    throw new TypeError('Un mapeo aprobado debe incluir fundamento, revisor y fecha.');
+  }
+}
+function listIfrs18Mappings(db, companyId) {
+  if (!String(companyId || '').trim()) throw new TypeError('Empresa requerida.');
+  initializeIfrs18PresentationSchema(db);
+  return db.prepare(`SELECT id, company_id AS companyId, account_code AS accountCode,
+    category, effective_from AS effectiveFrom, effective_to AS effectiveTo,
+    status, rationale, reviewed_by AS reviewedBy, reviewed_at AS reviewedAt
+    FROM ifrs18_account_mappings WHERE company_id=? ORDER BY account_code,effective_from`).all(companyId);
+}
+function saveIfrs18Mapping(db, mapping) {
+  validateIfrs18Mapping(mapping);
+  initializeIfrs18PresentationSchema(db);
+  const overlaps = db.prepare(`SELECT id FROM ifrs18_account_mappings
+    WHERE company_id=? AND account_code=? AND id<>?
+      AND effective_from <= COALESCE(?, '9999-12-31')
+      AND COALESCE(effective_to, '9999-12-31') >= ?`)
+    .all(mapping.companyId, mapping.accountCode, mapping.id, mapping.effectiveTo || null, mapping.effectiveFrom);
+  if (overlaps.length) throw new Error('El rango de vigencia se solapa con otro mapeo de esta cuenta; corrija el historial antes de guardar.');
+  db.prepare(`INSERT INTO ifrs18_account_mappings
+    (id,company_id,account_code,category,effective_from,effective_to,status,rationale,reviewed_by,reviewed_at)
+    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@status,@rationale,@reviewedBy,@reviewedAt)
+    ON CONFLICT(id) DO UPDATE SET category=excluded.category,effective_from=excluded.effective_from,
+      effective_to=excluded.effective_to,status=excluded.status,rationale=excluded.rationale,
+      reviewed_by=excluded.reviewed_by,reviewed_at=excluded.reviewed_at
+    WHERE ifrs18_account_mappings.company_id=excluded.company_id
+      AND ifrs18_account_mappings.account_code=excluded.account_code`)
+    .run({ ...mapping, effectiveTo: mapping.effectiveTo || null,
+      rationale: mapping.rationale || '', reviewedBy: mapping.reviewedBy || null,
+      reviewedAt: mapping.reviewedAt || null });
+  const saved = db.prepare('SELECT company_id,account_code FROM ifrs18_account_mappings WHERE id=?').get(mapping.id);
+  if (!saved || saved.company_id !== mapping.companyId || saved.account_code !== mapping.accountCode) {
+    throw new Error('No se puede reutilizar un ID de mapeo para otra empresa o cuenta.');
+  }
+  return listIfrs18Mappings(db, mapping.companyId);
+}
+
 function validateIfrs18CompanyConfig(config) {
   if (!config || typeof config.companyId !== 'string' || !config.companyId.trim()) {
     throw new TypeError('La configuración NIIF 18 requiere companyId.');
