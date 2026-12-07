@@ -27,6 +27,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
     assert.equal(result.ifrs18Profit, 60);
     assert.equal(result.totalPresentationDifference, 0);
     assert.equal(result.blocked, false);
+    assert.equal(result.lines.find(line => line.code === '4.1')?.ifrs18Category, 'OPERATING');
     assert.deepEqual(legacy, snapshot);
   });
 
