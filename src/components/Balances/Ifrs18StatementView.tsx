@@ -24,7 +24,8 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token, reportDate, sourceLines, currency, comparativeLines, comparativeLegacyLines }) => {
-  const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);\n  const [mpmRows, setMpmRows] = useState<Array<{reportingPeriodStart:string;reportingPeriodEnd:string;measureName:string;definition:string;calculationMethod:string;amount:number;reconciliation:{label:string;amount:number}[];taxEffect:number|null;nonControllingInterestsEffect:number|null;managementReason:string}>>([]);
+  const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);
+  const [mpmRows, setMpmRows] = useState<Array<{reportingPeriodStart:string;reportingPeriodEnd:string;measureName:string;definition:string;calculationMethod:string;amount:number;reconciliation:{label:string;amount:number}[];taxEffect:number|null;nonControllingInterestsEffect:number|null;managementReason:string}>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -50,7 +51,9 @@ export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token
     return () => { alive = false; };
   }, [companyId, token, refresh]);
 
-  useEffect(() => { let alive = true; const loadMpm = async () => { try { const bridge = window.sicovenStore as any; if (!bridge?.listIfrs18Mpm) return; const rows = await bridge.listIfrs18Mpm(token); if (alive && Array.isArray(rows)) setMpmRows(rows); } catch { /* La captura MPM permanece disponible en su pantalla dedicada. */ } }; void loadMpm(); return () => { alive = false; }; }, [companyId, token]);\n\n  const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
+  useEffect(() => { let alive = true; const loadMpm = async () => { try { const bridge = window.sicovenStore as any; if (!bridge?.listIfrs18Mpm) return; const rows = await bridge.listIfrs18Mpm(token); if (alive && Array.isArray(rows)) setMpmRows(rows); } catch { /* La captura MPM permanece disponible en su pantalla dedicada. */ } }; void loadMpm(); return () => { alive = false; }; }, [companyId, token]);
+
+  const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
   const amount = (value: number) => value.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (currency === 'USD' ? ' USD' : ' Bs.');
   const comparativeResult = useMemo(() => comparativeLines && comparativeLegacyLines ? buildIfrs18ComparativeReconciliation(comparativeLegacyLines, buildIfrs18Presentation(comparativeLines, mappings, '2026-12-31')) : undefined, [comparativeLines, comparativeLegacyLines, mappings]);
   const categoryRows = (['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS'] as const).map(category => ({ category, lines: result.lines.filter(line => line.category === category), total: result.lines.filter(line => line.category === category).reduce((sum, line) => sum + line.amount, 0) }));
