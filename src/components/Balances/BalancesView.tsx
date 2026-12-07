@@ -256,7 +256,7 @@ export const BalancesView: React.FC<{ token: string }> = ({ token }) => {
   if (activeReport === "IFRS18") {
     const sourceLines = resultAccountBalances.filter(a => ['INGRESOS', 'COSTOS', 'GASTOS'].includes(a.type)).map(a => ({
       accountCode: a.code, label: a.name,
-      amount: a.type === 'INGRESOS' ? a.adjustedCreditBs - a.adjustedDebitBs : a.adjustedDebitBs - a.adjustedCreditBs
+      amount: displayCurrency === 'USD' ? (a.type === 'INGRESOS' ? a.adjustedCreditUsd - a.adjustedDebitUsd : a.adjustedDebitUsd - a.adjustedCreditUsd) : (a.type === 'INGRESOS' ? a.adjustedCreditBs - a.adjustedDebitBs : a.adjustedDebitBs - a.adjustedCreditBs)
     }));
     return <ReportErrorBoundary title="Estado de resultados NIIF 18" onBack={() => setActiveReport("GENERAL")}><Ifrs18StatementView companyId={currentCompany.id} token={token} reportDate={reportScaleDate} sourceLines={sourceLines} comparativeLines={comparative2026Lines} comparativeLegacyLines={comparative2026LegacyLines} currency={displayCurrency === 'USD' ? 'USD' : 'BS'} /></ReportErrorBoundary>;
   }
