@@ -123,3 +123,18 @@ Esto ya deja la pantalla alcanzable desde la navegación de la aplicación en la
 Se incorporó `src/types/ifrs18ComparativeReconciliation.ts`, función de presentación que concilia por código de cuenta el resultado legado de 2026 contra las líneas reclasificadas NIIF 18, calcula diferencias por línea y diferencia total, y bloquea la hoja cuando hay cuentas sin mapeo o sin aprobación. No altera asientos ni el reporte histórico original. Se añadieron tests para igualdad, bloqueo por clasificación incompleta, duplicidad de códigos y preservación de la fuente.
 
 **Limitación funcional actual:** este helper no está aún conectado a los datos del libro ni a la pantalla de reportes. La comparación debe calcularse con mapeos válidos para la fecha comparativa (2026-12-31) y no con el mapeo 2027 por defecto. Falta integrar la generación del estado y conciliación con el módulo de balances/PDF, ejecutar tests/typecheck/build y revisar criterio profesional de clasificación.
+
+
+## Incremento 8: presentación conectada a saldos reales del Estado de Resultados
+
+Se añadió `src/components/Balances/Ifrs18StatementView.tsx` y se integró en `BalancesView.tsx` como una nueva pestaña **Estado de resultados NIIF 18**. El componente:
+- Recibe las líneas reales del ejercicio, calculadas por el motor contable central y reexpresadas a la escala del reporte.
+- Convierte ingresos en contribución positiva y costos/gastos en contribución negativa para la capa de presentación.
+- Consulta mapeos vigentes desde SQLite mediante el bridge autenticado de la empresa activa.
+- Presenta categorías y subtotales de operación, antes de financiación e impuesto, antes de impuesto y resultado del período.
+- Bloquea la emisión final visual si hay cuentas sin mapeo o sin aprobación completa; muestra los códigos pendientes.
+- Mantiene la presentación histórica VEN-NIF/NIC 1 y los asientos sin modificación.
+
+Se pasó el token de sesión al módulo de balances desde `App.tsx`.
+
+**Pendientes de este incremento:** verificar el contrato de datos del IPC con instalación real, revisar que el reporte tenga columnas de moneda dual equivalentes al resto de balances, integrar PDF/exportación y comprobar el cálculo con cuentas clasificadas de naturaleza mixta (por actividad). No se declara validado por compilación: tests, typecheck y build aún no se han ejecutado localmente.
