@@ -164,3 +164,17 @@ El PDF incluye:
 La exportación es de presentación; no genera asientos ni cambia el Estado histórico. La moneda exportada es la seleccionada en la vista (Bs. o USD), no una columna dual simultánea.
 
 **Validación pendiente:** no se ejecutaron aún `npm test`, `npm run check:types` ni `npm run build` en checkout local. El CI del repositorio no se dispara automáticamente en esta rama de feature según su configuración actual; no se declara compilación aprobada.
+
+
+## Incremento 11: revisión estática del enlace del reporte
+
+Se detectó y corrigió un defecto de integración en `Ifrs18StatementView.tsx`: el componente utilizaba la empresa activa al exportar el PDF, pero su contrato de props no la declaraba. Se añadió `company: Company` al contrato. También se eliminó una secuencia literal `\\n` incrustada en la declaración de estado React que habría invalidado el archivo TSX.
+
+**Resultado:** corrección guardada en la rama de trabajo. No se afirma que el typecheck o build estén aprobados; deben ejecutarse en el entorno del repositorio.
+
+## Revisión de alcance pendiente
+
+- MPM está creada solo como estructura SQLite; todavía no hay flujo funcional de captura, cálculo, conciliación y revelación en la interfaz. La estructura heredada incluye campos de aprobación que no deben convertirse en requisito operativo: SICOVEN es manejado directamente por el contador.
+- La conciliación comparativa 2026 depende de clasificaciones explícitas vigentes al 31-12-2026; no se deben aplicar automáticamente mapeos iniciados en 2027.
+- La exportación NIIF 18 presenta una moneda a la vez. La salida dual Bs/USD debe tratarse como mejora separada y probarse contra la política monetaria ya existente.
+- Falta validación profesional de las categorías según la naturaleza de actividades de cada entidad, y confirmar el marco contable aplicable antes de declarar conformidad normativa.
