@@ -108,6 +108,6 @@ test('MPM persistence rejects empty primary and reconciliation amounts instead o
     calculationMethod: 'Método', amount: 0, reconciliation: [{ label: 'Resultado operativo', amount: 0 }],
     taxEffect: null, nonControllingInterestsEffect: null, managementReason: 'Uso gerencial' };
   assert.doesNotThrow(() => validateIfrs18Mpm(valid));
-  assert.throws(() => validateIfrs18Mpm({ ...valid, amount: '' }), /importe.*numérico/i);
-  assert.throws(() => validateIfrs18Mpm({ ...valid, reconciliation: [{ label: 'Ajuste', amount: '' }] }), /conciliación/i);
+  assert.throws(() => validateIfrs18Mpm({ ...valid, amount: '' }), /importe.*numérico/i);\n  assert.throws(() => validateIfrs18Mpm({ ...valid, amount: '   ' }), /importe.*numérico/i);
+  assert.throws(() => validateIfrs18Mpm({ ...valid, reconciliation: [{ label: 'Ajuste', amount: '' }] }), /conciliación/i);\n  assert.throws(() => validateIfrs18Mpm({ ...valid, reconciliation: [{ label: 'Ajuste', amount: '   ' }] }), /conciliación/i);
 });
