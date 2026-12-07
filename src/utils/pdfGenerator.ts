@@ -1225,7 +1225,7 @@ export async function exportIfrs18StatementPdf(
     for (const m of mpmRows) {
       mpmBody.push([{content:m.measureName,styles:{fontStyle:'bold'}},{content:m.definition},{content:formatNumberVe(m.amount),styles:{halign:'right'}}]);
       mpmBody.push([{content:'Método de cálculo: '+m.calculationMethod,colSpan:3}]);
-      mpmBody.push([{content:'Conciliación',styles:{fontStyle:'bold'}},{content:m.reconciliation.map(x=>x.label+': '+formatNumberVe(x.amount)).join('\\n')},{content:'Efecto fiscal: '+(m.taxEffect==null?'—':formatNumberVe(m.taxEffect))+'\\nEfecto NCI: '+(m.nonControllingInterestsEffect==null?'—':formatNumberVe(m.nonControllingInterestsEffect))}]);
+      mpmBody.push([{content:'Conciliación',styles:{fontStyle:'bold'}},{content:m.reconciliation.map(x=>x.label+': '+formatNumberVe(x.amount)).join('\n')},{content:'Efecto fiscal: '+(m.taxEffect==null?'—':formatNumberVe(m.taxEffect))+'\nEfecto NCI: '+(m.nonControllingInterestsEffect==null?'—':formatNumberVe(m.nonControllingInterestsEffect))}]);
       mpmBody.push([{content:'Uso por gerencia: '+m.managementReason,colSpan:3}]);
     }
     autoTable(doc,{startY:mpmY,head:[['Medida','Definición / conciliación','Importe']],body:mpmBody,theme:'grid',styles:{fontSize:8,cellPadding:3},headStyles:{fillColor:[15,23,42],textColor:[255,255,255],fontStyle:'bold'},columnStyles:{0:{cellWidth:40},1:{cellWidth:'auto'},2:{cellWidth:35,halign:'right'}},margin:{left:14,right:14,bottom:20}});
