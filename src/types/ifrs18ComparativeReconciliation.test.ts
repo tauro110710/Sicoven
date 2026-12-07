@@ -72,7 +72,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
     };
     assert.throws(() => buildIfrs18ComparativeReconciliation([
       { code: '4.1', label: 'A', legacyAmount: 1 },
-      { code: '4.1', label: 'B', legacyAmount: 2 }
+      { code: ' 4.1 ', label: 'B', legacyAmount: 2 }
     ], presentation));
   });
 });
