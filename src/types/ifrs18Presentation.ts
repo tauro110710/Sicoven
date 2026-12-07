@@ -66,8 +66,9 @@ export function resolveIfrs18Mapping(
   reportDate: string
 ): Ifrs18AccountMapping | undefined {
   if (!isValidIfrs18Date(reportDate)) return undefined;
+  const normalizedCode = String(accountCode || '').trim();
   const active = mappings.filter(mapping =>
-    mapping.accountCode === accountCode &&
+    String(mapping.accountCode || '').trim() === normalizedCode &&
     isValidIfrs18Date(mapping.effectiveFrom) &&
     (!mapping.effectiveTo ||
       (isValidIfrs18Date(mapping.effectiveTo) && mapping.effectiveTo >= mapping.effectiveFrom)) &&
@@ -99,12 +100,13 @@ export function buildIfrs18Presentation(
     if (!Number.isFinite(source.amount)) {
       throw new Error('Importe no válido en la cuenta ' + source.accountCode + '.');
     }
-    const mapping = resolveIfrs18Mapping(mappings, source.accountCode, reportDate);
+    const accountCode = String(source.accountCode).trim();
+    const mapping = resolveIfrs18Mapping(mappings, accountCode, reportDate);
     if (!mapping) {
-      unmapped.add(source.accountCode);
+      unmapped.add(accountCode);
       continue;
     }
-    lines.push({ ...source, category: mapping.category });
+    lines.push({ ...source, accountCode, label: source.label.trim(), category: mapping.category });
   }
 
   const sum = (category: Ifrs18Category) =>
