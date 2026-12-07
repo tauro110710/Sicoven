@@ -4,7 +4,7 @@
  * This module is deliberately independent from the existing account taxonomy
  * and journal schema. It consumes signed P&L values already calculated by the
  * accounting engine; it never posts entries or changes source balances.
- * Account mapping must be reviewed/approved for each reporting entity.
+ * The accountant maintains account classifications directly; no approval workflow is required.
  */
 
 export type Ifrs18Category =
@@ -14,17 +14,12 @@ export type Ifrs18Category =
   | 'INCOME_TAX'
   | 'DISCONTINUED_OPERATIONS';
 
-export type Ifrs18MappingStatus = 'PENDING' | 'REVIEWED' | 'APPROVED';
-
 export interface Ifrs18AccountMapping {
   accountCode: string;
   category: Ifrs18Category;
   effectiveFrom: string;
   effectiveTo?: string;
-  status: Ifrs18MappingStatus;
-  rationale: string;
-  reviewedBy?: string;
-  reviewedAt?: string;
+  rationale?: string;
 }
 
 export interface Ifrs18PnlLine {
@@ -52,7 +47,6 @@ export interface Ifrs18PresentationResult {
   lines: Ifrs18PresentedLine[];
   totals: Ifrs18StatementTotals;
   unmappedAccountCodes: string[];
-  unapprovedAccountCodes: string[];
   readyForFinalReport: boolean;
 }
 
@@ -83,8 +77,7 @@ export function resolveIfrs18Mapping(
 }
 
 /**
- * Build a presentation-only NIIF 18 statement. Missing, overlapping or
- * unapproved mappings are surfaced as blockers rather than guessed.
+ * Build a presentation-only NIIF 18 statement. Missing or overlapping mappings are surfaced as blockers rather than guessed.
  */
 export function buildIfrs18Presentation(
   sourceLines: readonly Ifrs18PnlLine[],
@@ -97,7 +90,6 @@ export function buildIfrs18Presentation(
 
   const lines: Ifrs18PresentedLine[] = [];
   const unmapped = new Set<string>();
-  const unapproved = new Set<string>();
 
   for (const source of sourceLines) {
     if (!Number.isFinite(source.amount)) {
@@ -107,9 +99,6 @@ export function buildIfrs18Presentation(
     if (!mapping) {
       unmapped.add(source.accountCode);
       continue;
-    }
-    if (mapping.status !== 'APPROVED' || !mapping.rationale.trim() || !mapping.reviewedBy || !mapping.reviewedAt) {
-      unapproved.add(source.accountCode);
     }
     lines.push({ ...source, category: mapping.category });
   }
@@ -138,7 +127,6 @@ export function buildIfrs18Presentation(
       profitForPeriod
     },
     unmappedAccountCodes: [...unmapped].sort(),
-    unapprovedAccountCodes: [...unapproved].sort(),
-    readyForFinalReport: unmapped.size === 0 && unapproved.size === 0
+    readyForFinalReport: unmapped.size === 0
   };
 }
