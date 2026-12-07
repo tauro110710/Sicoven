@@ -148,7 +148,7 @@ const AppContent: React.FC<{ auth: {token:string; user:AuthUser}; logout: () => 
       case 'mayor':
         return <LibroMayorView />;
       case 'balances':
-        return <BalancesView />;
+        return <BalancesView token={auth.token} />;
       case 'ifrs18-mapping':
         return <Ifrs18MappingManager companyId={currentCompany.id} token={auth.token} accounts={accounts.map(a => ({ code: a.code, name: a.name }))} />;
       case 'tesoreria':
