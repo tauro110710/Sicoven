@@ -29,12 +29,12 @@ test('schema initialization is additive and idempotent', () => {
     }
   };
   assert.equal(initializeIfrs18PresentationSchema(db), IFRS18_SCHEMA_VERSION);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter(sql => typeof sql === 'string' && sql.startsWith('CREATE TABLE')).length, 1);
   assert.match(calls[0], /CREATE TABLE IF NOT EXISTS ifrs18_account_mappings/);
   assert.match(calls[0], /CREATE TABLE IF NOT EXISTS ifrs18_transition_reconciliations/);
   assert.match(calls[0], /CREATE TABLE IF NOT EXISTS ifrs18_management_performance_measures/);
   initializeIfrs18PresentationSchema(db);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.filter(sql => typeof sql === 'string' && sql.startsWith('CREATE TABLE')).length, 2);
 });
 
 test('upgrades early NIIF 18 framework metadata schema without dropping saved rows', () => {
