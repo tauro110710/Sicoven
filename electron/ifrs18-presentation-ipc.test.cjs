@@ -32,8 +32,8 @@ function harness({ authorized = true, active = true, companyId = 'co-active' } =
 
 test('mapping and MPM list IPC requires an authorized active session', async () => {
   const h = harness({ authorized: false });
-  await assert.rejects(h.handlers.get('sicoven:ifrs18-mapping-list')({}, 'valid-token'), /licencia no autorizada/);
-  await assert.rejects(h.handlers.get('sicoven:ifrs18-mpm-list')({}, 'expired-token'), /Sesión no válida/);
+  assert.throws(() => h.handlers.get('sicoven:ifrs18-mapping-list')({}, 'valid-token'), /licencia no autorizada/);
+  assert.throws(() => h.handlers.get('sicoven:ifrs18-mpm-list')({}, 'expired-token'), /Sesión no válida/);
   assert.equal(h.calls.length, 0);
 });
 
@@ -49,7 +49,7 @@ test('mapping and MPM list IPC uses the active tenant database and company filte
 
 test('mapping and MPM writes reject a foreign company before touching SQLite', async () => {
   const h = harness();
-  await assert.rejects(h.handlers.get('sicoven:ifrs18-mapping-save')({}, 'valid-token', {
+  assert.throws(() => h.handlers.get('sicoven:ifrs18-mapping-save')({}, 'valid-token', {
     id: 'm1', companyId: 'foreign', accountCode: '4.1', category: 'OPERATING', effectiveFrom: '2027-01-01'
   }), /empresa activa/);
   await assert.rejects(h.handlers.get('sicoven:ifrs18-mpm-save')({}, 'valid-token', {
