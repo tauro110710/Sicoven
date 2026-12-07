@@ -11,7 +11,6 @@ function registerIfrs18PresentationIpc({ ipcMain, licenseView, getActiveSession,
   function actorFor(token) {
     const actor = getActiveSession(token);
     if (!licenseView().authorized || !actor) throw new Error('Sesión no válida o licencia no autorizada.');
-    if (!actor) throw new Error('Se requiere una sesión activa para gestionar mapeos NIIF 18.');
     return actor;
   }
   ipcMain.handle('sicoven:ifrs18-mapping-list', (_event, token) => {
