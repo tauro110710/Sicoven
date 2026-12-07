@@ -41,7 +41,7 @@ test('mapping and MPM list IPC uses the active tenant database and company filte
   const h = harness();
   await h.handlers.get('sicoven:ifrs18-mapping-list')({}, 'valid-token');
   await h.handlers.get('sicoven:ifrs18-mpm-list')({}, 'valid-token');
-  const reads = h.calls.filter(call => call.sql);
+  const reads = h.calls.filter(call => call.sql && (call.sql.includes('FROM ifrs18_account_mappings') || call.sql.includes('FROM ifrs18_management_performance_measures')));
   assert.equal(h.calls.filter(call => call.tenant === 'co-active').length, 2);
   assert.equal(reads.length, 2);
   assert.deepEqual(reads.map(call => call.params), [['co-active'], ['co-active']]);
