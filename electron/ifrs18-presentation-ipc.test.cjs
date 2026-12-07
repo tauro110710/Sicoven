@@ -55,5 +55,6 @@ test('mapping and MPM writes reject a foreign company before touching SQLite', a
   assert.throws(() => h.handlers.get('sicoven:ifrs18-mpm-save')({}, 'valid-token', {
     id: 'mpm1', companyId: 'foreign'
   }), /empresa activa/);
-  assert.equal(h.calls.length, 0);
+  assert.equal(h.calls.filter(call => call.sql).length, 0);
+  assert.equal(h.calls.filter(call => call.tenant === 'co-active').length, 2);
 });
