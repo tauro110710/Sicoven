@@ -66,11 +66,10 @@ export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportD
     </header>
     {Number(reportDate.slice(0,4)) < 2027 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">NIIF 18 se presenta como formato de transición/ensayo para este ejercicio; la aplicación prevista comienza en 2027. El informe VEN-NIF histórico permanece separado.</p>}
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-    {loading && <p className="text-sm text-slate-500">Cargando clasificación aprobada desde SQLite…</p>}
+    {loading && <p className="text-sm text-slate-500">Cargando clasificación desde SQLite…</p>}
     {!loading && !error && !result.readyForFinalReport && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-      <strong>Informe bloqueado para emisión final.</strong> Clasifique y apruebe todas las cuentas de resultado con fundamento y evidencia del revisor.
+      <strong>Faltan clasificaciones para completar el informe.</strong> Asigne una categoría a cada cuenta de resultado.
       {result.unmappedAccountCodes.length > 0 && <p className="mt-2">Sin mapeo vigente: {result.unmappedAccountCodes.join(', ')}</p>}
-      {result.unapprovedAccountCodes.length > 0 && <p className="mt-2">Mapeos pendientes de aprobación completa: {result.unapprovedAccountCodes.join(', ')}</p>}
     </div>}
     <div className="overflow-x-auto"><table className="w-full min-w-[620px] border-collapse text-sm">
       <thead><tr className="border-b bg-slate-100 text-left"><th className="p-2">Cuenta / rubro</th><th className="p-2">Categoría NIIF 18</th><th className="p-2 text-right">Importe</th></tr></thead>
@@ -79,6 +78,6 @@ export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportD
       <tfoot>{totalRows.map(([label, value]) => <tr key={label} className="border-t-2 border-slate-300 font-bold"><td colSpan={2} className="p-2">{label}</td><td className="p-2 text-right font-mono">{amount(value)}</td></tr>)}</tfoot>
     </table></div>
     {comparativeResult && <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4"><h3 className="font-bold text-slate-900">Comparativo 2026 · Reclasificación de transición</h3><p className="text-sm text-slate-600">Conciliación de presentación contra el resultado histórico; asientos y reporte original se mantienen intactos.</p>{comparativeResult.blocked && <p role="alert" className="text-sm text-amber-900">Comparativo bloqueado: {comparativeResult.blockers.join(' · ')}</p>}<div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead><tr className="border-b"><th className="p-2 text-left">Cuenta</th><th className="p-2 text-right">Histórico 2026</th><th className="p-2 text-right">Presentación NIIF 18</th><th className="p-2 text-right">Diferencia</th></tr></thead><tbody>{comparativeResult.lines.map(line => <tr key={line.code} className="border-b"><td className="p-2">{line.code} · {line.label}</td><td className="p-2 text-right">{amount(line.legacyAmount)}</td><td className="p-2 text-right">{amount(line.ifrs18Amount)}</td><td className="p-2 text-right">{amount(line.presentationDifference)}</td></tr>)}</tbody><tfoot><tr className="font-bold"><td className="p-2">Resultado del período</td><td className="p-2 text-right">{amount(comparativeResult.legacyProfit)}</td><td className="p-2 text-right">{amount(comparativeResult.ifrs18Profit)}</td><td className="p-2 text-right">{amount(comparativeResult.totalPresentationDifference)}</td></tr></tfoot></table></div></section>}
-    <p className="text-xs leading-5 text-slate-500">La categoría de cada cuenta depende de la naturaleza de sus actividades y del juicio documentado; no se infiere automáticamente de su tipo contable. La revisión de aplicabilidad VEN-NIF/FCCPV y el resto de revelaciones NIIF 18 son necesarios antes de considerar este documento un estado financiero completo.</p>
+    <p className="text-xs leading-5 text-slate-500">La clasificación depende de la naturaleza de las actividades de la entidad. La aplicabilidad del marco contable y las revelaciones restantes deben confirmarse para completar el conjunto de estados.</p>
   </section>;
 };
