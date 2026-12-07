@@ -51,7 +51,7 @@ export interface Ifrs18PresentationResult {
   readyForFinalReport: boolean;
 }
 
-const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IFRS18_CATEGORIES: readonly Ifrs18Category[] = [
   'OPERATING', 'INVESTING', 'FINANCING', 'INCOME_TAX', 'DISCONTINUED_OPERATIONS'
 ];
