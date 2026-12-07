@@ -6,7 +6,9 @@ const {
   IFRS18_SCHEMA_VERSION,
   initializeIfrs18PresentationSchema,
   validateIfrs18CompanyConfig,
-  saveIfrs18CompanyConfig
+  saveIfrs18CompanyConfig,
+  listIfrs18Mappings,
+  saveIfrs18Mapping
 } = require('./ifrs18-persistence.cjs');
 
 const validConfig = {
