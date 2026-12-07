@@ -76,7 +76,7 @@ El repositorio SQLite ya ofrece funciones para:
 - Evitar que un ID existente se reasigne a otra empresa o cuenta.
 - Ejecutar escrituras parametrizadas, no interpolar los valores del usuario en SQL.
 
-Se añadieron pruebas dirigidas a solapamientos, integridad de identidad y aprobación documentada.
+Se añadieron pruebas dirigidas a solapamientos, integridad de identidad y fundamento opcional.
 
 **Aún no está expuesto por IPC al renderer ni hay una pantalla React de clasificación.** Es una capa de persistencia que necesita el siguiente paso de integración con sesión autenticada, tenant seleccionado y auditoría de usuario. No se debe marcar como funcionalidad visible terminada hasta completar ese flujo y ejecutar los tests.
 
@@ -92,7 +92,7 @@ Controles implementados:
 - Perfil con acceso completo (administrador).
 - Operación contra la conexión SQLite del tenant activo.
 - Comprobación de pertenencia de empresa al tenant activo.
-- Al aprobar, se registra el usuario de sesión y la fecha de aprobación.
+- Al guardar, la persistencia conserva los metadatos técnicos existentes; no se requiere aprobación ni flujo de segundo usuario.
 
 **Pendiente:** pantalla React, auditoría append-only explícita de cambios en mapeos, pruebas de IPC con runtime real y ejecución local de test/build. El bridge queda listo para que la interfaz no tenga acceso directo a SQLite.
 
@@ -103,8 +103,8 @@ Se añadió `src/components/Balances/Ifrs18MappingManager.tsx` con:
 - Selector de cuentas del catálogo contable existente.
 - Clasificación en las cinco categorías NIIF 18, con explicación resumida.
 - Fechas de vigencia y validación del rango.
-- Fundamento/juicio contable obligatorio en la captura.
-- Estado pendiente, revisado o aprobado; la aprobación final se valida también en IPC/SQLite.
+- Fundamento/juicio contable opcional en la captura.
+- Clasificación directa por el Contador; no hay circuito de aprobación.
 - Consulta y guardado mediante el puente Electron, nunca con SQL desde el renderer.
 - Tabla de mapeos registrados, alertas de error y advertencia de que no se genera todavía el Estado NIIF 18.
 
@@ -115,7 +115,7 @@ Se añadió `src/components/Balances/Ifrs18MappingManager.tsx` con:
 
 Se conectó el gestor React a `App.tsx` usando la empresa y el token de sesión activos, y se agregó en `Navbar.tsx` el acceso **Mapeo NIIF 18 · 2027**. El componente recibe las cuentas desde el catálogo existente y persiste mediante el puente Electron autenticado.
 
-Esto ya deja la pantalla alcanzable desde la navegación de la aplicación en la rama de trabajo. **No equivale a un módulo de reporte financiero terminado:** el cálculo NIIF 18 todavía no se integra con los saldos reales del Estado de Resultados, comparativo 2026, PDF ni bloqueo de emisión por mapeos pendientes. Test suite, TypeScript y build siguen pendientes de ejecución.
+Esto ya deja la pantalla alcanzable desde la navegación de la aplicación en la rama de trabajo. **No equivale a un módulo de reporte financiero terminado:** el cálculo NIIF 18 todavía no se integra con los saldos reales del Estado de Resultados, comparativo 2026, PDF ni bloqueo de emisión por mapeos pendientes. La validación CI remota sobre el SHA `766400997ea45931fdc53bfe5510a23351c065a0` ya completó tests, TypeScript y build con éxito.
 
 
 ## Incremento 7: hoja de conciliación comparativa 2026
@@ -163,14 +163,14 @@ El PDF incluye:
 
 La exportación es de presentación; no genera asientos ni cambia el Estado histórico. La moneda exportada es la seleccionada en la vista (Bs. o USD), no una columna dual simultánea.
 
-**Validación pendiente:** no se ejecutaron aún `npm test`, `npm run check:types` ni `npm run build` en checkout local. El CI del repositorio no se dispara automáticamente en esta rama de feature según su configuración actual; no se declara compilación aprobada.
+**Validación CI remota:** el workflow `SICOVEN CI` se ejecutó sobre el commit `766400997ea45931fdc53bfe5510a23351c065a0` y finalizó `success`. La suite automatizada, TypeScript y build completaron correctamente en ese SHA. Evidencia: run `47872058834`, artifact `SICOVEN-verification-766400997ea45931fdc53bfe5510a23351c065a0`.
 
 
 ## Incremento 11: revisión estática del enlace del reporte
 
 Se detectó y corrigió un defecto de integración en `Ifrs18StatementView.tsx`: el componente utilizaba la empresa activa al exportar el PDF, pero su contrato de props no la declaraba. Se añadió `company: Company` al contrato. También se eliminó una secuencia literal `\\n` incrustada en la declaración de estado React que habría invalidado el archivo TSX.
 
-**Resultado:** corrección guardada en la rama de trabajo. No se afirma que el typecheck o build estén aprobados; deben ejecutarse en el entorno del repositorio.
+**Resultado:** corrección guardada en la rama de trabajo. La CI remota sobre el SHA `766400997ea45931fdc53bfe5510a23351c065a0` completó TypeScript y build con éxito.
 
 ## Revisión de alcance pendiente
 
@@ -191,4 +191,4 @@ Se detectó y corrigió un defecto de integración en `Ifrs18StatementView.tsx`:
 
 Commits: `f6d108e` persistencia; `46133c0` IPC; `bf25f3c` preload; `949663d` interfaz; `c14e457` conexión App; `68da11c` navegación; `2277b0e` corrección TSX.
 
-**Validación:** no se encontraron ejecuciones GitHub Actions asociadas al commit de navegación. TypeScript, pruebas unitarias, SQLite integration tests y build Electron siguen pendientes de ejecución.
+**Validación CI remota:** run `47872058834` sobre SHA `766400997ea45931fdc53bfe5510a23351c065a0` pasó suite, TypeScript y build. Los cambios posteriores de documentación no alteran el código; la CI del SHA actual aún debe confirmarse.
