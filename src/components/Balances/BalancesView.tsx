@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Ifrs18StatementView } from './Ifrs18StatementView';
+import type { LegacyComparativeLine } from '../../types/ifrs18ComparativeReconciliation';
 import { useAccounting } from '../../context/AccountingContext';
 import {
   Scale,
@@ -112,6 +113,21 @@ export const BalancesView: React.FC<{ token: string }> = ({ token }) => {
   // Estado de resultados del ejercicio: cada línea en la escala del reporte.
   const resultAccountBalances = buildIncomeStatementRows(accounts, resultEntries, reportScaleDate)
     .filter(account => account.hasMovement);
+
+  // NIIF 18 comparative transition: prior-year activity is calculated independently
+  // at its own report scale/date; legacy rows remain available unchanged elsewhere.
+  const comparative2026Entries = selectHistoricalReportEntries(
+    journalEntries, currentCompany.id, 2026, 'RESULTADOS'
+  );
+  const comparative2026Rows = buildIncomeStatementRows(accounts, comparative2026Entries, getReportScaleDate(2026))
+    .filter(account => account.hasMovement && ['INGRESOS', 'COSTOS', 'GASTOS'].includes(account.type));
+  const comparative2026Lines = comparative2026Rows.map(account => ({
+    accountCode: account.code, label: account.name,
+    amount: account.type === 'INGRESOS' ? account.adjustedCreditBs - account.adjustedDebitBs : account.adjustedDebitBs - account.adjustedCreditBs
+  }));
+  const comparative2026LegacyLines: LegacyComparativeLine[] = comparative2026Lines.map(line => ({
+    code: line.accountCode, label: line.label, legacyAmount: line.amount
+  }));
 
   // Hoja de trabajo del Balance de Comprobación y del Balance Ajustado. El
   // acumulador central reexpresa cada asiento antes de sumar y mantiene el USD
@@ -242,7 +258,7 @@ export const BalancesView: React.FC<{ token: string }> = ({ token }) => {
       accountCode: a.code, label: a.name,
       amount: a.type === 'INGRESOS' ? a.adjustedCreditBs - a.adjustedDebitBs : a.adjustedDebitBs - a.adjustedCreditBs
     }));
-    return <ReportErrorBoundary title="Estado de resultados NIIF 18" onBack={() => setActiveReport("GENERAL")}><Ifrs18StatementView companyId={currentCompany.id} token={token} reportDate={reportScaleDate} sourceLines={sourceLines} currency={displayCurrency === 'USD' ? 'USD' : 'BS'} /></ReportErrorBoundary>;
+    return <ReportErrorBoundary title="Estado de resultados NIIF 18" onBack={() => setActiveReport("GENERAL")}><Ifrs18StatementView companyId={currentCompany.id} token={token} reportDate={reportScaleDate} sourceLines={sourceLines} comparativeLines={comparative2026Lines} comparativeLegacyLines={comparative2026LegacyLines} currency={displayCurrency} /></ReportErrorBoundary>;
   }
 
   if (activeReport === "FLUJO") {
