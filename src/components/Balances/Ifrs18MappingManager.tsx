@@ -96,7 +96,7 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
     <div className="grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-2">
       <label className="text-sm font-semibold text-slate-700 md:col-span-2">Editar mapeo existente (opcional)
         <select value={selectedMappingId} onChange={e => { const id = e.target.value; setSelectedMappingId(id); const m = mappings.find(row => String(row.id || '') === id); if (m) { setAccountCode(m.accountCode); setCategory(m.category); setEffectiveFrom(m.effectiveFrom); setEffectiveTo(m.effectiveTo || ''); setRationale(m.rationale || ''); } else { setAccountCode(''); setCategory('OPERATING'); setEffectiveFrom('2027-01-01'); setEffectiveTo(''); setRationale(''); } }} className="mt-1 w-full rounded-lg border bg-white p-2.5">
-          <option value="">Crear nuevo mapeo</option>{mappings.map((m, i) => <option key={m.id ?? i} value={String(m.id || '')}>{m.accountCode} · {m.effectiveFrom} · {CATEGORIES.find(c => c.value === m.category)?.label}</option>}
+          <option value="">Crear nuevo mapeo</option>{mappings.map((m, i) => <option key={m.id ?? i} value={String(m.id || '')}>{m.accountCode} · {m.effectiveFrom} · {CATEGORIES.find(c => c.value === m.category)?.label}</option>)}
         </select>
       </label>
       <label className="text-sm font-semibold text-slate-700">Cuenta contable
