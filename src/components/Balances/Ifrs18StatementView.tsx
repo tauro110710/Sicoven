@@ -59,6 +59,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token
     ['Resultado antes de financiación e impuesto a las ganancias', result.totals.profitBeforeFinancingAndIncomeTaxes],
     ['Resultado antes de impuesto a las ganancias', result.totals.profitBeforeIncomeTaxes],
     ['Impuesto a las ganancias', result.totals.incomeTax],
+    ['Resultado de operaciones continuadas', result.totals.profitFromContinuingOperations],
     ['Operaciones discontinuadas', result.totals.discontinuedOperations],
     ['Resultado del período', result.totals.profitForPeriod]
   ] as const;
