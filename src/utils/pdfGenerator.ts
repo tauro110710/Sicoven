@@ -1146,7 +1146,8 @@ export async function exportIfrs18StatementPdf(
   comparative?: {
     lines: Array<{ code: string; label: string; legacyAmount: number; ifrs18Amount: number; ifrs18Category: string; presentationDifference: number }>;
     legacyProfit: number; ifrs18Profit: number; totalPresentationDifference: number; blocked: boolean; blockers: string[];
-  }
+  },
+  mpmRows: Array<{reportingPeriodStart:string;reportingPeriodEnd:string;measureName:string;definition:string;calculationMethod:string;amount:number;reconciliation:{label:string;amount:number}[];taxEffect:number|null;nonControllingInterestsEffect:number|null;managementReason:string}> = []
 ): Promise<void> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
   const currencyLabel = currency === 'USD' ? 'USD' : 'Bs.';
@@ -1216,6 +1217,19 @@ export async function exportIfrs18StatementPdf(
       columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 38 }, 2: { cellWidth: 30, halign: 'right' }, 3: { cellWidth: 35, halign: 'right' }, 4: { cellWidth: 25, halign: 'right' } },
       margin: { left: 14, right: 14, bottom: 20 }
     });
+  }
+  if (mpmRows.length) {
+    doc.addPage();
+    const mpmY = await addPdfHeader(doc,company,'Revelación de MPM · NIIF 18','Medidas del rendimiento definidas por la gerencia','Periodo de reporte: '+reportDate);
+    const mpmBody:any[]=[];
+    for (const m of mpmRows) {
+      mpmBody.push([{content:m.measureName,styles:{fontStyle:'bold'}},{content:m.definition},{content:formatNumberVe(m.amount),styles:{halign:'right'}}]);
+      mpmBody.push([{content:'Método de cálculo: '+m.calculationMethod,colSpan:3}]);
+      mpmBody.push([{content:'Conciliación',styles:{fontStyle:'bold'}},{content:m.reconciliation.map(x=>x.label+': '+formatNumberVe(x.amount)).join('\\n')},{content:'Efecto fiscal: '+(m.taxEffect==null?'—':formatNumberVe(m.taxEffect))+'\\nEfecto NCI: '+(m.nonControllingInterestsEffect==null?'—':formatNumberVe(m.nonControllingInterestsEffect))}]);
+      mpmBody.push([{content:'Uso por gerencia: '+m.managementReason,colSpan:3}]);
+    }
+    autoTable(doc,{startY:mpmY,head:[['Medida','Definición / conciliación','Importe']],body:mpmBody,theme:'grid',styles:{fontSize:8,cellPadding:3},headStyles:{fillColor:[15,23,42],textColor:[255,255,255],fontStyle:'bold'},columnStyles:{0:{cellWidth:40},1:{cellWidth:'auto'},2:{cellWidth:35,halign:'right'}},margin:{left:14,right:14,bottom:20}});
+    doc.setFontSize(8);doc.text('Las MPM incluidas son registros capturados por el Contador. Su inclusión no certifica por sí sola que cumplan todos los requisitos normativos.',14,Math.min((doc as any).lastAutoTable.finalY+7,doc.internal.pageSize.getHeight()-15));
   }
   addPdfFooter(doc);
   const cleanName = company.name.replace(/[^A-Za-z0-9]/g, '_').slice(0, 20);
