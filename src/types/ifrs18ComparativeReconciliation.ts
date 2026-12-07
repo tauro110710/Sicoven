@@ -16,6 +16,7 @@ export interface Ifrs18ComparativeReconciliationLine {
   label: string;
   legacyAmount: number;
   ifrs18Amount: number;
+  ifrs18Category: string;
   presentationDifference: number;
 }
 
@@ -50,7 +51,9 @@ export function buildIfrs18ComparativeReconciliation(
   }
 
   const ifrsByCode = new Map<string, number>();
+  const categoryByCode = new Map<string, string>();
   for (const line of comparative.lines) {
+    categoryByCode.set(line.accountCode, line.category);
     if (ifrsByCode.has(line.accountCode)) {
       ifrsByCode.set(line.accountCode, (ifrsByCode.get(line.accountCode) || 0) + line.amount);
     } else {
@@ -68,6 +71,7 @@ export function buildIfrs18ComparativeReconciliation(
       label: legacy?.label || comparative.lines.find(line => line.accountCode === code)?.label || code,
       legacyAmount,
       ifrs18Amount,
+      ifrs18Category: categoryByCode.get(code) || 'SIN CLASIFICACIÓN',
       presentationDifference: ifrs18Amount - legacyAmount
     };
   });
