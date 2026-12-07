@@ -123,7 +123,7 @@ export const BalancesView: React.FC<{ token: string }> = ({ token }) => {
     .filter(account => account.hasMovement && ['INGRESOS', 'COSTOS', 'GASTOS'].includes(account.type));
   const comparative2026Lines = comparative2026Rows.map(account => ({
     accountCode: account.code, label: account.name,
-    amount: account.type === 'INGRESOS' ? account.adjustedCreditBs - account.adjustedDebitBs : account.adjustedDebitBs - account.adjustedCreditBs
+    amount: displayCurrency === 'USD' ? (account.type === 'INGRESOS' ? account.adjustedCreditUsd - account.adjustedDebitUsd : account.adjustedDebitUsd - account.adjustedCreditUsd) : (account.type === 'INGRESOS' ? account.adjustedCreditBs - account.adjustedDebitBs : account.adjustedDebitBs - account.adjustedCreditBs)
   }));
   const comparative2026LegacyLines: LegacyComparativeLine[] = comparative2026Lines.map(line => ({
     code: line.accountCode, label: line.label, legacyAmount: line.amount
@@ -258,7 +258,7 @@ export const BalancesView: React.FC<{ token: string }> = ({ token }) => {
       accountCode: a.code, label: a.name,
       amount: a.type === 'INGRESOS' ? a.adjustedCreditBs - a.adjustedDebitBs : a.adjustedDebitBs - a.adjustedCreditBs
     }));
-    return <ReportErrorBoundary title="Estado de resultados NIIF 18" onBack={() => setActiveReport("GENERAL")}><Ifrs18StatementView companyId={currentCompany.id} token={token} reportDate={reportScaleDate} sourceLines={sourceLines} comparativeLines={comparative2026Lines} comparativeLegacyLines={comparative2026LegacyLines} currency={displayCurrency} /></ReportErrorBoundary>;
+    return <ReportErrorBoundary title="Estado de resultados NIIF 18" onBack={() => setActiveReport("GENERAL")}><Ifrs18StatementView companyId={currentCompany.id} token={token} reportDate={reportScaleDate} sourceLines={sourceLines} comparativeLines={comparative2026Lines} comparativeLegacyLines={comparative2026LegacyLines} currency={displayCurrency === 'USD' ? 'USD' : 'BS'} /></ReportErrorBoundary>;
   }
 
   if (activeReport === "FLUJO") {
