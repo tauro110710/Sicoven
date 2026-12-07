@@ -83,7 +83,10 @@ export function buildIfrs18ComparativeReconciliation(
   const legacyProfit = lines.reduce((sum, line) => sum + line.legacyAmount, 0);
   const ifrs18Profit = comparative.totals.profitForPeriod;
   const totalPresentationDifference = ifrs18Profit - legacyProfit;
+  const presentedLineProfit = comparative.lines.reduce((sum, line) => sum + line.amount, 0);
+  const totalsMismatch = Math.abs(presentedLineProfit - ifrs18Profit) > 0.005;
   const blockers = [
+    ...(totalsMismatch ? ['Las líneas de presentación no concilian con el resultado del período.'] : []),
     ...(comparative.unmappedAccountCodes.length ? ['Cuentas sin mapeo: ' + comparative.unmappedAccountCodes.join(', ')] : []),
     ...(!comparative.readyForFinalReport ? ['La clasificación comparativa está incompleta.'] : [])
   ];
