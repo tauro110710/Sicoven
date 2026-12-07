@@ -53,6 +53,14 @@ export interface Ifrs18PresentationResult {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+const IFRS18_CATEGORIES: readonly Ifrs18Category[] = [
+  'OPERATING', 'INVESTING', 'FINANCING', 'INCOME_TAX', 'DISCONTINUED_OPERATIONS'
+];
+
+export function isIfrs18Category(value: unknown): value is Ifrs18Category {
+  return IFRS18_CATEGORIES.includes(value as Ifrs18Category);
+}
+
 export function isValidIfrs18Date(value: string): boolean {
   if (!ISO_DATE.test(value)) return false;
   const date = new Date(value + 'T00:00:00.000Z');
@@ -69,6 +77,7 @@ export function resolveIfrs18Mapping(
   const normalizedCode = String(accountCode || '').trim();
   const active = mappings.filter(mapping =>
     String(mapping.accountCode || '').trim() === normalizedCode &&
+    isIfrs18Category(mapping.category) &&
     isValidIfrs18Date(mapping.effectiveFrom) &&
     (!mapping.effectiveTo ||
       (isValidIfrs18Date(mapping.effectiveTo) && mapping.effectiveTo >= mapping.effectiveFrom)) &&
