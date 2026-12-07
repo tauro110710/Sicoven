@@ -28,8 +28,8 @@ function registerIfrs18PresentationIpc({ ipcMain, licenseView, getActiveSession,
       const mapping = {
         ...input,
         id: String(input.id || crypto.randomUUID()),
-        reviewedBy: input.status === 'APPROVED' ? String(actor.username || actor.name || actor.id) : null,
-        reviewedAt: input.status === 'APPROVED' ? new Date().toISOString().slice(0, 10) : null
+        reviewedBy: ['REVIEWED', 'APPROVED'].includes(input.status) ? String(actor.username || actor.name || actor.id) : null,
+        reviewedAt: ['REVIEWED', 'APPROVED'].includes(input.status) ? new Date().toISOString().slice(0, 10) : null
       };
       return saveIfrs18Mapping(activeDb, mapping);
     });
