@@ -93,6 +93,9 @@ export function buildIfrs18Presentation(
   const unmapped = new Set<string>();
 
   for (const source of sourceLines) {
+    if (!String(source.accountCode || '').trim() || !String(source.label || '').trim()) {
+      throw new Error('Cada línea NIIF 18 requiere código de cuenta y descripción.');
+    }
     if (!Number.isFinite(source.amount)) {
       throw new Error('Importe no válido en la cuenta ' + source.accountCode + '.');
     }
