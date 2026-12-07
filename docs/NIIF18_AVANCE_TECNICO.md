@@ -116,3 +116,10 @@ Se añadió `src/components/Balances/Ifrs18MappingManager.tsx` con:
 Se conectó el gestor React a `App.tsx` usando la empresa y el token de sesión activos, y se agregó en `Navbar.tsx` el acceso **Mapeo NIIF 18 · 2027**. El componente recibe las cuentas desde el catálogo existente y persiste mediante el puente Electron autenticado.
 
 Esto ya deja la pantalla alcanzable desde la navegación de la aplicación en la rama de trabajo. **No equivale a un módulo de reporte financiero terminado:** el cálculo NIIF 18 todavía no se integra con los saldos reales del Estado de Resultados, comparativo 2026, PDF ni bloqueo de emisión por mapeos pendientes. Test suite, TypeScript y build siguen pendientes de ejecución.
+
+
+## Incremento 7: hoja de conciliación comparativa 2026
+
+Se incorporó `src/types/ifrs18ComparativeReconciliation.ts`, función de presentación que concilia por código de cuenta el resultado legado de 2026 contra las líneas reclasificadas NIIF 18, calcula diferencias por línea y diferencia total, y bloquea la hoja cuando hay cuentas sin mapeo o sin aprobación. No altera asientos ni el reporte histórico original. Se añadieron tests para igualdad, bloqueo por clasificación incompleta, duplicidad de códigos y preservación de la fuente.
+
+**Limitación funcional actual:** este helper no está aún conectado a los datos del libro ni a la pantalla de reportes. La comparación debe calcularse con mapeos válidos para la fecha comparativa (2026-12-31) y no con el mapeo 2027 por defecto. Falta integrar la generación del estado y conciliación con el módulo de balances/PDF, ejecutar tests/typecheck/build y revisar criterio profesional de clasificación.
