@@ -18,7 +18,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
       totals: {
         operatingProfit: 60, profitBeforeFinancingAndIncomeTaxes: 60,
         financingNet: 0, profitBeforeIncomeTaxes: 60,
-        incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 60
+        incomeTax: 0, profitFromContinuingOperations: 60, discontinuedOperations: 0, profitForPeriod: 60
       },
       unmappedAccountCodes: [], readyForFinalReport: true
     };
@@ -37,7 +37,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
       totals: {
         operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
         financingNet: 0, profitBeforeIncomeTaxes: 0,
-        incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 0
+        incomeTax: 0, profitFromContinuingOperations: 0, discontinuedOperations: 0, profitForPeriod: 0
       },
       unmappedAccountCodes: ['6.2'], readyForFinalReport: false
     };
@@ -51,7 +51,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
       lines: [], totals: {
         operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
         financingNet: 0, profitBeforeIncomeTaxes: 0,
-        incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 0
+        incomeTax: 0, profitFromContinuingOperations: 0, discontinuedOperations: 0, profitForPeriod: 0
       }, unmappedAccountCodes: [], readyForFinalReport: true
     };
     assert.throws(() => buildIfrs18ComparativeReconciliation([
