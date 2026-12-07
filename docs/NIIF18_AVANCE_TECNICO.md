@@ -138,3 +138,12 @@ Se añadió `src/components/Balances/Ifrs18StatementView.tsx` y se integró en `
 Se pasó el token de sesión al módulo de balances desde `App.tsx`.
 
 **Pendientes de este incremento:** verificar el contrato de datos del IPC con instalación real, revisar que el reporte tenga columnas de moneda dual equivalentes al resto de balances, integrar PDF/exportación y comprobar el cálculo con cuentas clasificadas de naturaleza mixta (por actividad). No se declara validado por compilación: tests, typecheck y build aún no se han ejecutado localmente.
+
+
+## Incremento 9: comparativo 2026 conectado a reportes
+
+La vista NIIF 18 recibe ahora líneas comparativas 2026 calculadas directamente del libro del ejercicio anterior con la escala propia de 2026, y construye la reclasificación con mapeos vigentes a 2026-12-31. La pantalla presenta una conciliación por código de cuenta entre importe histórico, importe de presentación NIIF 18 y diferencia, más totales. Si falta clasificación o aprobación, muestra los bloqueos; no presume que los mapeos de 2027 aplican retroactivamente.
+
+Se ajustó además el cálculo de las líneas actuales y comparativas para usar la moneda seleccionada (Bs. o USD). **La vista todavía no tiene columnas duales simultáneas Bs/USD ni exportación PDF NIIF 18.**
+
+Pendiente de validación técnica local: tests, typecheck, build y revisión de fórmulas en conjunto con el módulo contable real. La integración usa los campos de saldo reexpresado disponibles, pero debe probarse con compañías de datos reales y periodos comparativos.
