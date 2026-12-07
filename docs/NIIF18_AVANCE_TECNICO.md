@@ -37,3 +37,25 @@ La suite cubre fechas calendario, vigencia de mapeos, subtotales/categorías, in
 7. Regresión completa y PR de revisión; no merge ni release sin aprobación.
 
 El modelo de dominio no constituye por sí solo un reporte financiero NIIF 18 completo ni una certificación de cumplimiento.
+
+## Incremento 2: estructura SQLite aditiva (sin integración activa aún)
+
+Se añadieron:
+
+- `electron/ifrs18-persistence.cjs`
+- `electron/ifrs18-persistence.test.cjs`
+
+### Alcance
+
+- Inicializador idempotente que crea tablas nuevas `ifrs18_presentation_meta`, `ifrs18_account_mappings`, `ifrs18_management_performance_measures` y `ifrs18_transition_reconciliations`.
+- Índices para consulta por empresa, cuenta y periodos.
+- Reglas de integridad para categorías, estados de revisión, fechas comparativas y aprobación documentada de MPM/conciliaciones.
+- Upsert parametrizado de configuración de adopción NIIF 18 por empresa.
+- No abre ni elige una base de datos: el llamador debe suministrar la conexión SQLite activa del tenant.
+- No modifica el esquema de asientos, los asientos históricos ni los saldos existentes.
+
+### Salvaguarda de integración
+
+La persistencia está aislada y **todavía no se invoca desde `electron/main.cjs` ni desde el runtime de empresa**. Antes de conectarla hay que revisar el flujo actual de `initializeTenantDatabase`, el mecanismo de IPC y la separación por tenant para garantizar que se ejecute en la base correcta y bajo sesión autorizada.
+
+Se añadieron pruebas Node para el DDL idempotente, configuración inválida y upsert parametrizado. Tampoco se han ejecutado aún en un checkout local.
