@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildIfrs18Presentation, type Ifrs18AccountMapping, type Ifrs18PnlLine } from '../../types/ifrs18Presentation';
+import { buildIfrs18ComparativeReconciliation, type LegacyComparativeLine } from '../../types/ifrs18ComparativeReconciliation';
 
 type Props = {
   companyId: string;
@@ -7,6 +8,8 @@ type Props = {
   reportDate: string;
   sourceLines: Ifrs18PnlLine[];
   currency: 'BS' | 'USD' | 'DUAL';
+  comparativeLines?: Ifrs18PnlLine[];
+  comparativeLegacyLines?: LegacyComparativeLine[];
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -17,7 +20,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   DISCONTINUED_OPERATIONS: 'Operaciones discontinuadas'
 };
 
-export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportDate, sourceLines, currency }) => {
+export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportDate, sourceLines, currency, comparativeLines, comparativeLegacyLines }) => {
   const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -44,7 +47,8 @@ export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportD
   }, [companyId, token, refresh]);
 
   const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
-  const amount = (value: number) => currency === 'USD' ? value.toLocaleString('es-VE', { style: 'currency', currency: 'USD' }) : value.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs.';
+  const amount = (value: number) => value.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (currency === 'USD' ? ' USD' : ' Bs.');
+  const comparativeResult = useMemo(() => comparativeLines && comparativeLegacyLines ? buildIfrs18ComparativeReconciliation(comparativeLegacyLines, buildIfrs18Presentation(comparativeLines, mappings, '2026-12-31')) : undefined, [comparativeLines, comparativeLegacyLines, mappings]);
   const totalRows = [
     ['Resultado operativo', result.totals.operatingProfit],
     ['Resultado antes de financiación e impuesto a las ganancias', result.totals.profitBeforeFinancingAndIncomeTaxes],
@@ -74,6 +78,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportD
       {!result.lines.length && <tr><td colSpan={3} className="p-4 text-center text-slate-500">No hay líneas con mapeo activo para la fecha seleccionada.</td></tr>}</tbody>
       <tfoot>{totalRows.map(([label, value]) => <tr key={label} className="border-t-2 border-slate-300 font-bold"><td colSpan={2} className="p-2">{label}</td><td className="p-2 text-right font-mono">{amount(value)}</td></tr>)}</tfoot>
     </table></div>
+    {comparativeResult && <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4"><h3 className="font-bold text-slate-900">Comparativo 2026 · Reclasificación de transición</h3><p className="text-sm text-slate-600">Conciliación de presentación contra el resultado histórico; asientos y reporte original se mantienen intactos.</p>{comparativeResult.blocked && <p role="alert" className="text-sm text-amber-900">Comparativo bloqueado: {comparativeResult.blockers.join(' · ')}</p>}<div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead><tr className="border-b"><th className="p-2 text-left">Cuenta</th><th className="p-2 text-right">Histórico 2026</th><th className="p-2 text-right">Presentación NIIF 18</th><th className="p-2 text-right">Diferencia</th></tr></thead><tbody>{comparativeResult.lines.map(line => <tr key={line.code} className="border-b"><td className="p-2">{line.code} · {line.label}</td><td className="p-2 text-right">{amount(line.legacyAmount)}</td><td className="p-2 text-right">{amount(line.ifrs18Amount)}</td><td className="p-2 text-right">{amount(line.presentationDifference)}</td></tr>)}</tbody><tfoot><tr className="font-bold"><td className="p-2">Resultado del período</td><td className="p-2 text-right">{amount(comparativeResult.legacyProfit)}</td><td className="p-2 text-right">{amount(comparativeResult.ifrs18Profit)}</td><td className="p-2 text-right">{amount(comparativeResult.totalPresentationDifference)}</td></tr></tfoot></table></div></section>}
     <p className="text-xs leading-5 text-slate-500">La categoría de cada cuenta depende de la naturaleza de sus actividades y del juicio documentado; no se infiere automáticamente de su tipo contable. La revisión de aplicabilidad VEN-NIF/FCCPV y el resto de revelaciones NIIF 18 son necesarios antes de considerar este documento un estado financiero completo.</p>
   </section>;
 };
