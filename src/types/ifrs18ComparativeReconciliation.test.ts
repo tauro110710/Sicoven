@@ -76,3 +76,21 @@ describe('NIIF 18 comparative transition worksheet', () => {
     ], presentation));
   });
 });
+
+
+describe('NIIF 18 comparative integrity checks', () => {
+  it('blocks when signed presentation lines do not reconcile to the stated period profit', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [{ accountCode: '4.1', label: 'Ventas', amount: 100, category: 'OPERATING' }],
+      totals: {
+        operatingProfit: 100, profitBeforeFinancingAndIncomeTaxes: 100,
+        financingNet: 0, profitBeforeIncomeTaxes: 100,
+        incomeTax: 0, profitFromContinuingOperations: 100, discontinuedOperations: 0, profitForPeriod: 90
+      },
+      unmappedAccountCodes: [], readyForFinalReport: true
+    };
+    const result = buildIfrs18ComparativeReconciliation([{ code: '4.1', label: 'Ventas', legacyAmount: 90 }], presentation);
+    assert.equal(result.blocked, true);
+    assert.ok(result.blockers.some(message => message.includes('no concilian'));
+  });
+});
