@@ -39,7 +39,8 @@ test('schema initialization is additive and idempotent', () => {
 
 test('rejects missing company, unknown framework, invalid date and comparative policy', () => {
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, companyId: '' }));
-  assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptedFramework: 'VEN_NIF' }));
+  assert.doesNotThrow(() => validateIfrs18CompanyConfig({ ...validConfig, adoptedFramework: 'VEN_NIF' }));
+  assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptedFramework: 'UNKNOWN_FRAMEWORK' }));
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptionEffectiveDate: '2027/01/01' }));
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, adoptionEffectiveDate: '2027-02-30' }));
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, comparativePolicy: 'AUTO' }));
