@@ -41,23 +41,27 @@ export function buildIfrs18ComparativeReconciliation(
 ): Ifrs18ComparativeReconciliation {
   const legacyByCode = new Map<string, LegacyComparativeLine>();
   for (const line of legacyLines) {
-    if (!line.code.trim() || !Number.isFinite(line.legacyAmount)) {
+    if (!line.code.trim() || !line.label.trim() || !Number.isFinite(line.legacyAmount)) {
       throw new Error('La conciliación comparativa contiene una cuenta o importe inválido.');
     }
     if (legacyByCode.has(line.code)) {
       throw new Error('La conciliación comparativa contiene código duplicado: ' + line.code);
     }
-    legacyByCode.set(line.code, line);
+    legacyByCode.set(line.code.trim(), { ...line, code: line.code.trim(), label: line.label.trim() });
   }
 
   const ifrsByCode = new Map<string, number>();
   const categoryByCode = new Map<string, string>();
   for (const line of comparative.lines) {
-    categoryByCode.set(line.accountCode, line.category);
-    if (ifrsByCode.has(line.accountCode)) {
-      ifrsByCode.set(line.accountCode, (ifrsByCode.get(line.accountCode) || 0) + line.amount);
+    if (!line.accountCode.trim() || !line.label.trim() || !Number.isFinite(line.amount)) {
+      throw new Error('La presentación NIIF 18 contiene una cuenta, descripción o importe inválido.');
+    }
+    const code = line.accountCode.trim();
+    categoryByCode.set(code, line.category);
+    if (ifrsByCode.has(code)) {
+      ifrsByCode.set(code, (ifrsByCode.get(code) || 0) + line.amount);
     } else {
-      ifrsByCode.set(line.accountCode, line.amount);
+      ifrsByCode.set(code, line.amount);
     }
   }
 
