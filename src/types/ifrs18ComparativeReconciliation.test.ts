@@ -20,7 +20,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
         financingNet: 0, profitBeforeIncomeTaxes: 60,
         incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 60
       },
-      unmappedAccountCodes: [], unapprovedAccountCodes: [], readyForFinalReport: true
+      unmappedAccountCodes: [], readyForFinalReport: true
     };
     const result = buildIfrs18ComparativeReconciliation(legacy, presentation);
     assert.equal(result.legacyProfit, 60);
@@ -30,7 +30,7 @@ describe('NIIF 18 comparative transition worksheet', () => {
     assert.deepEqual(legacy, snapshot);
   });
 
-  it('blocks incomplete comparatives and reports missing/unapproved mappings', () => {
+  it('blocks incomplete comparatives when mappings are missing', () => {
     const presentation: Ifrs18PresentationResult = {
       lines: [],
       totals: {
@@ -38,11 +38,11 @@ describe('NIIF 18 comparative transition worksheet', () => {
         financingNet: 0, profitBeforeIncomeTaxes: 0,
         incomeTax: 0, discontinuedOperations: 0, profitForPeriod: 0
       },
-      unmappedAccountCodes: ['6.2'], unapprovedAccountCodes: ['4.1'], readyForFinalReport: false
+      unmappedAccountCodes: ['6.2'], readyForFinalReport: false
     };
     const result = buildIfrs18ComparativeReconciliation([], presentation);
     assert.equal(result.blocked, true);
-    assert.equal(result.blockers.length, 3);
+    assert.equal(result.blockers.length, 2);
   });
 
   it('rejects duplicate account codes in the legacy source', () => {
