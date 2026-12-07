@@ -3,7 +3,7 @@ import type { Ifrs18AccountMapping, Ifrs18Category, Ifrs18MappingStatus } from '
 
 type AccountOption = { code: string; name: string };
 type Props = { companyId: string; token: string; accounts: AccountOption[]; onBack?: () => void };
-type StoredMapping = Ifrs18AccountMapping & { id?: number; companyId?: string };
+type StoredMapping = Ifrs18AccountMapping & { id?: string; companyId?: string };
 
 const CATEGORIES: { value: Ifrs18Category; label: string; hint: string }[] = [
   { value: 'OPERATING', label: 'Operación', hint: 'Ingresos y gastos de las actividades principales y otras partidas operativas' },
@@ -21,6 +21,7 @@ const STATUS_LABEL: Record<Ifrs18MappingStatus, string> = {
 
 export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accounts, onBack }) => {
   const [mappings, setMappings] = useState<StoredMapping[]>([]);
+  const [selectedMappingId, setSelectedMappingId] = useState('');
   const [accountCode, setAccountCode] = useState('');
   const [category, setCategory] = useState<Ifrs18Category>('OPERATING');
   const [effectiveFrom, setEffectiveFrom] = useState('2027-01-01');
@@ -72,10 +73,16 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
     setNotice('');
     try {
       await bridge.saveIfrs18Mapping(token, {
+        ...(selectedMappingId ? { id: selectedMappingId } : {}),
         companyId, accountCode, category, effectiveFrom,
         effectiveTo: effectiveTo || null, rationale: rationale.trim(), status
       });
       setNotice('Mapeo guardado en SQLite. La aprobación requiere revisión y trazabilidad del responsable.');
+      setSelectedMappingId('');
+      setAccountCode('');
+      setEffectiveFrom('2027-01-01');
+      setEffectiveTo('');
+      setStatus('PENDING');
       setRationale('');
       await load();
     } catch (e) {
@@ -95,6 +102,11 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
     </header>
 
     <div className="grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-2">
+      <label className="text-sm font-semibold text-slate-700 md:col-span-2">Editar mapeo existente (opcional)
+        <select value={selectedMappingId} onChange={e => { const id = e.target.value; setSelectedMappingId(id); const m = mappings.find(row => String(row.id || '') === id); if (m) { setAccountCode(m.accountCode); setCategory(m.category); setEffectiveFrom(m.effectiveFrom); setEffectiveTo(m.effectiveTo || ''); setRationale(m.rationale); setStatus(m.status); } else { setAccountCode(''); setCategory('OPERATING'); setEffectiveFrom('2027-01-01'); setEffectiveTo(''); setRationale(''); setStatus('PENDING'); } }} className="mt-1 w-full rounded-lg border bg-white p-2.5">
+          <option value="">Crear nuevo mapeo</option>{mappings.map((m, i) => <option key={m.id ?? i} value={String(m.id || '')}>{m.accountCode} · {m.effectiveFrom} · {CATEGORIES.find(c => c.value === m.category)?.label}</option>}
+        </select>
+      </label>
       <label className="text-sm font-semibold text-slate-700">Cuenta contable
         <select value={accountCode} onChange={e => setAccountCode(e.target.value)} className="mt-1 w-full rounded-lg border bg-white p-2.5">
           <option value="">Seleccione una cuenta…</option>
