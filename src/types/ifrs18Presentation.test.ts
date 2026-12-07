@@ -8,7 +8,7 @@ import {
   type Ifrs18PnlLine
 } from './ifrs18Presentation';
 
-const mapping = (
+const makeMapping = (
   accountCode: string,
   category: Ifrs18AccountMapping['category']
 ): Ifrs18AccountMapping => ({ accountCode, category, effectiveFrom: '2027-01-01' });
@@ -21,9 +21,9 @@ describe('NIIF 18 presentation domain', () => {
   });
 
   it('resolves mapping only within its effective period', () => {
-    const mapping = mapping('4.1', 'OPERATING');
-    assert.equal(resolveIfrs18Mapping([mapping], '4.1', '2026-12-31'), undefined);
-    assert.equal(resolveIfrs18Mapping([mapping], '4.1', '2027-01-01'), mapping);
+    const currentMapping = makeMapping('4.1', 'OPERATING');
+    assert.equal(resolveIfrs18Mapping([currentMapping], '4.1', '2026-12-31'), undefined);
+    assert.equal(resolveIfrs18Mapping([currentMapping], '4.1', '2027-01-01'), currentMapping);
   });
 
   it('calculates required categories and subtotals without changing source lines', () => {
@@ -37,7 +37,7 @@ describe('NIIF 18 presentation domain', () => {
     ];
     const before = structuredClone(source);
     const mappings = [
-      approvedMapping('4.1', 'OPERATING'),
+      makeMapping('4.1', 'OPERATING'),
       approvedMapping('5.1', 'OPERATING'),
       approvedMapping('7.1', 'INVESTING'),
       approvedMapping('8.1', 'FINANCING'),
