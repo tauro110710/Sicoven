@@ -37,6 +37,23 @@ test('schema initialization is additive and idempotent', () => {
   assert.equal(calls.length, 2);
 });
 
+test('upgrades early NIIF 18 framework metadata schema without dropping saved rows', () => {
+  const scripts = [];
+  const db = {
+    exec(sql) { scripts.push(sql); },
+    prepare(sql) {
+      assert.match(sql, /sqlite_master/);
+      return { get() { return { sql: "CREATE TABLE ifrs18_presentation_meta (adopted_framework CHECK (adopted_framework IN ('IFRS_FULL','OTHER')))" }; } };
+    }
+  };
+  assert.equal(initializeIfrs18PresentationSchema(db), 2);
+  const migration = scripts.find(sql => sql.includes('CREATE TABLE ifrs18_presentation_meta_v2'));
+  assert.ok(migration);
+  assert.match(migration, /INSERT INTO ifrs18_presentation_meta_v2/);
+  assert.match(migration, /DROP TABLE ifrs18_presentation_meta/);
+  assert.match(migration, /ALTER TABLE ifrs18_presentation_meta_v2 RENAME TO ifrs18_presentation_meta/);
+});
+
 test('rejects missing company, unknown framework, invalid date and comparative policy', () => {
   assert.throws(() => validateIfrs18CompanyConfig({ ...validConfig, companyId: '' }));
   assert.doesNotThrow(() => validateIfrs18CompanyConfig({ ...validConfig, adoptedFramework: 'VEN_NIF' }));
