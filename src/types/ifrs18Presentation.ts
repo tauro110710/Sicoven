@@ -51,8 +51,7 @@ export interface Ifrs18PresentationResult {
   readyForFinalReport: boolean;
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
+const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 const IFRS18_CATEGORIES: readonly Ifrs18Category[] = [
   'OPERATING', 'INVESTING', 'FINANCING', 'INCOME_TAX', 'DISCONTINUED_OPERATIONS'
 ];
@@ -65,6 +64,11 @@ export function isValidIfrs18Date(value: string): boolean {
   if (!ISO_DATE.test(value)) return false;
   const date = new Date(value + 'T00:00:00.000Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** Validate a date range without silently normalizing malformed dates. */
+export function isValidIfrs18Period(from: string, to: string): boolean {
+  return isValidIfrs18Date(from) && isValidIfrs18Date(to) && to >= from;
 }
 
 /** Resolve one and only one mapping active on the report date. */
@@ -87,40 +91,26 @@ export function resolveIfrs18Mapping(
   return active.length === 1 ? active[0] : undefined;
 }
 
-/**
- * Build a presentation-only NIIF 18 statement. Missing or overlapping mappings are surfaced as blockers rather than guessed.
- */
+/** Build presentation-only NIIF 18 statement; missing/overlapping mappings block finalization. */
 export function buildIfrs18Presentation(
   sourceLines: readonly Ifrs18PnlLine[],
   mappings: readonly Ifrs18AccountMapping[],
   reportDate: string
 ): Ifrs18PresentationResult {
-  if (!isValidIfrs18Date(reportDate)) {
-    throw new Error('La fecha de presentación NIIF 18 no es válida.');
-  }
-
+  if (!isValidIfrs18Date(reportDate)) throw new Error('La fecha de presentación NIIF 18 no es válida.');
   const lines: Ifrs18PresentedLine[] = [];
   const unmapped = new Set<string>();
-
   for (const source of sourceLines) {
     if (!String(source.accountCode || '').trim() || !String(source.label || '').trim()) {
       throw new Error('Cada línea NIIF 18 requiere código de cuenta y descripción.');
     }
-    if (!Number.isFinite(source.amount)) {
-      throw new Error('Importe no válido en la cuenta ' + source.accountCode + '.');
-    }
+    if (!Number.isFinite(source.amount)) throw new Error('Importe no válido en la cuenta ' + source.accountCode + '.');
     const accountCode = String(source.accountCode).trim();
     const mapping = resolveIfrs18Mapping(mappings, accountCode, reportDate);
-    if (!mapping) {
-      unmapped.add(accountCode);
-      continue;
-    }
+    if (!mapping) { unmapped.add(accountCode); continue; }
     lines.push({ ...source, accountCode, label: source.label.trim(), category: mapping.category });
   }
-
-  const sum = (category: Ifrs18Category) =>
-    lines.filter(line => line.category === category).reduce((total, line) => total + line.amount, 0);
-
+  const sum = (category: Ifrs18Category) => lines.filter(line => line.category === category).reduce((total, line) => total + line.amount, 0);
   const operatingProfit = sum('OPERATING');
   const investingNet = sum('INVESTING');
   const financingNet = sum('FINANCING');
@@ -130,20 +120,5 @@ export function buildIfrs18Presentation(
   const profitBeforeIncomeTaxes = profitBeforeFinancingAndIncomeTaxes + financingNet;
   const profitFromContinuingOperations = profitBeforeIncomeTaxes + incomeTax;
   const profitForPeriod = profitFromContinuingOperations + discontinuedOperations;
-
-  return {
-    lines,
-    totals: {
-      operatingProfit,
-      profitBeforeFinancingAndIncomeTaxes,
-      financingNet,
-      profitBeforeIncomeTaxes,
-      incomeTax,
-      profitFromContinuingOperations,
-      discontinuedOperations,
-      profitForPeriod
-    },
-    unmappedAccountCodes: [...unmapped].sort(),
-    readyForFinalReport: unmapped.size === 0
-  };
+  return { lines, totals: { operatingProfit, profitBeforeFinancingAndIncomeTaxes, financingNet, profitBeforeIncomeTaxes, incomeTax, profitFromContinuingOperations, discontinuedOperations, profitForPeriod }, unmappedAccountCodes: [...unmapped].sort(), readyForFinalReport: unmapped.size === 0 };
 }
