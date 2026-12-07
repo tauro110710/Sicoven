@@ -80,27 +80,20 @@ test('mapping persistence rejects overlapping effective periods and keeps compan
     }
   };
   const mapping = { id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
-    effectiveFrom: '2027-01-01', status: 'PENDING', rationale: '' };
+    effectiveFrom: '2027-01-01', rationale: '' };
   assert.throws(() => saveIfrs18Mapping(db, mapping), /solapa/);
   assert.deepEqual(listIfrs18Mappings(db, 'co'), []);
 });
 
-test('reviewed and approved mappings require rationale, reviewer and valid audit date', () => {
-  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
-    id: 'm-date', companyId: 'co', accountCode: '100', category: 'OPERATING',
-    effectiveFrom: '2027-02-30', status: 'PENDING', rationale: ''
-  }), /vigencia/);
-  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
-    id: 'm-review', companyId: 'co', accountCode: '100', category: 'OPERATING',
-    effectiveFrom: '2027-01-01', status: 'REVIEWED', rationale: 'Justificado'
-  }), /revisor y fecha/);
-  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
+test('mapping classification needs no reviewer, approval or rationale fields', () => {
+  assert.doesNotThrow(() => saveIfrs18Mapping({ exec() {}, prepare(sql) {
+    if (sql.includes('SELECT id FROM ifrs18_account_mappings')) return { all() { return []; } };
+    if (sql.includes('INSERT INTO ifrs18_account_mappings')) return { run() { return { changes: 1 }; } };
+    if (sql.includes('SELECT company_id,account_code')) return { get() { return { company_id: 'co', account_code: '100' }; } };
+    if (sql.includes('SELECT id, company_id AS companyId')) return { all() { return [{ id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING', effectiveFrom: '2027-01-01' }]; } };
+    throw new Error('Unexpected SQL: ' + sql);
+  } }, {
     id: 'm1', companyId: 'co', accountCode: '100', category: 'OPERATING',
-    effectiveFrom: '2027-01-01', status: 'APPROVED', rationale: ''
-  }), /fundamento/);
-  assert.throws(() => saveIfrs18Mapping({ exec() {}, prepare() {} }, {
-    id: 'm2', companyId: 'co', accountCode: '100', category: 'OPERATING',
-    effectiveFrom: '2027-01-01', status: 'APPROVED', rationale: 'Justificado',
-    reviewedBy: 'Admin', reviewedAt: '2027-02-30'
-  }), /Fecha de revisión inválida/);
+    effectiveFrom: '2027-01-01'
+  }));
 });
