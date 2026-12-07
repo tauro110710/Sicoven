@@ -7,9 +7,10 @@
  * through the existing tenant runtime. This module never opens a database,
  * changes journal entries, or migrates prior accounting balances.
  *
- * Schema is intentionally versioned and idempotent: existing SICOVEN files
- * receive only new tables/indexes. Account mapping decisions are date-effective; MPM disclosures are separate from ledger data. The old audit columns
- * remain in SQLite for backward compatibility but are ignored by this single-accountant workflow.
+ * Schema is intentionally additive and idempotent: existing SICOVEN files
+ * receive new tables/indexes only. Account mapping decisions are date-effective;
+ * MPM disclosures are separate from ledger data. Legacy audit columns remain
+ * untouched for database compatibility and are not used in the accountant workflow.
  */
 const IFRS18_SCHEMA_VERSION = 1;
 
@@ -133,8 +134,8 @@ function saveIfrs18Mapping(db, mapping) {
     .all(mapping.companyId, mapping.accountCode, mapping.id, mapping.effectiveTo || null, mapping.effectiveFrom);
   if (overlaps.length) throw new Error('El rango de vigencia se solapa con otro mapeo de esta cuenta; corrija el historial antes de guardar.');
   const write = db.prepare(`INSERT INTO ifrs18_account_mappings
-    (id,company_id,account_code,category,effective_from,effective_to,rationale,status,reviewed_by,reviewed_at)
-    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@rationale,'PENDING',NULL,NULL)
+    (id,company_id,account_code,category,effective_from,effective_to,rationale)
+    VALUES(@id,@companyId,@accountCode,@category,@effectiveFrom,@effectiveTo,@rationale)
     ON CONFLICT(id) DO UPDATE SET category=excluded.category,effective_from=excluded.effective_from,
       effective_to=excluded.effective_to,rationale=excluded.rationale
     WHERE ifrs18_account_mappings.company_id=excluded.company_id
