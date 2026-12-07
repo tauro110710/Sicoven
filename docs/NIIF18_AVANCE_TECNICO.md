@@ -109,3 +109,10 @@ Se añadió `src/components/Balances/Ifrs18MappingManager.tsx` con:
 - Tabla de mapeos registrados, alertas de error y advertencia de que no se genera todavía el Estado NIIF 18.
 
 **Estado honesto:** el componente fue añadido al repositorio, pero aún no está montado en la navegación de SICOVEN ni validado con TypeScript/build. El siguiente paso es conectarlo a la sesión autenticada y al módulo de reportes, después de confirmar el contrato exacto del bridge y ejecutar los controles de calidad. No se debe presentar como pantalla accesible al usuario hasta ese punto.
+
+
+## Incremento 6: integración en la aplicación
+
+Se conectó el gestor React a `App.tsx` usando la empresa y el token de sesión activos, y se agregó en `Navbar.tsx` el acceso **Mapeo NIIF 18 · 2027**. El componente recibe las cuentas desde el catálogo existente y persiste mediante el puente Electron autenticado.
+
+Esto ya deja la pantalla alcanzable desde la navegación de la aplicación en la rama de trabajo. **No equivale a un módulo de reporte financiero terminado:** el cálculo NIIF 18 todavía no se integra con los saldos reales del Estado de Resultados, comparativo 2026, PDF ni bloqueo de emisión por mapeos pendientes. Test suite, TypeScript y build siguen pendientes de ejecución.
