@@ -1133,3 +1133,91 @@ export async function exportVentasPdf(
 }
 
 
+
+
+/** Exportación del Estado de Resultados NIIF 18 (presentación, no asiento). */
+export async function exportIfrs18StatementPdf(
+  company: Company,
+  reportDate: string,
+  currency: 'BS' | 'USD',
+  lines: Array<{ accountCode: string; label: string; amount: number; category: string }>,
+  totals: Array<{ label: string; value: number }>,
+  unmappedAccountCodes: string[],
+  comparative?: {
+    lines: Array<{ code: string; label: string; legacyAmount: number; ifrs18Amount: number; presentationDifference: number }>;
+    legacyProfit: number; ifrs18Profit: number; totalPresentationDifference: number; blocked: boolean; blockers: string[];
+  }
+): Promise<void> {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+  const currencyLabel = currency === 'USD' ? 'USD' : 'Bs.';
+  const startY = await addPdfHeader(
+    doc, company, 'Estado de Resultados · NIIF 18',
+    'Presentación por categorías y subtotales requeridos',
+    `Moneda: ${currencyLabel} • Fecha: ${reportDate}`
+  );
+  const categoryLabels: Record<string, string> = {
+    OPERATING: 'Categoría operativa',
+    INVESTING: 'Categoría de inversión',
+    FINANCING: 'Categoría de financiación',
+    INCOME_TAX: 'Impuesto a las ganancias',
+    DISCONTINUED_OPERATIONS: 'Operaciones discontinuadas'
+  };
+  const categories = ['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS'];
+  const body: any[] = [];
+  for (const category of categories) {
+    const rows = lines.filter(line => line.category === category);
+    for (const line of rows) body.push([line.accountCode, line.label, categoryLabels[category], formatNumberVe(line.amount)]);
+    if (rows.length) body.push([{ content: `Subtotal · ${categoryLabels[category]}`, colSpan: 3, styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, { content: formatNumberVe(rows.reduce((sum, line) => sum + line.amount, 0)), styles: { fontStyle: 'bold', halign: 'right', fillColor: [241,245,249] } }]);
+  }
+  autoTable(doc, {
+    startY,
+    head: [['Código','Cuenta / rubro','Categoría NIIF 18',`Importe (${currencyLabel})`]],
+    body,
+    theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 2 },
+    headStyles: { fillColor: [15,23,42], textColor: [255,255,255], fontStyle: 'bold' },
+    columnStyles: { 0: { cellWidth: 22, font: 'courier' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 48 }, 3: { cellWidth: 32, halign: 'right', font: 'courier' } },
+    margin: { left: 14, right: 14, bottom: 20 }
+  });
+  let y = ((doc as any).lastAutoTable.finalY || startY) + 7;
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text('SUBTOTALES Y RESULTADO',14,y); y += 3;
+  autoTable(doc, {
+    startY: y,
+    body: totals.map(row => [row.label, formatNumberVe(row.value)]),
+    theme: 'grid',
+    styles: { fontSize: 9, cellPadding: 2 },
+    columnStyles: { 0: { cellWidth: 'auto', fontStyle: 'bold' }, 1: { cellWidth: 42, halign: 'right', font: 'courier' } },
+    margin: { left: 14, right: 14, bottom: 20 }
+  });
+  if (unmappedAccountCodes.length) {
+    const nextY = ((doc as any).lastAutoTable.finalY || y) + 6;
+    doc.setTextColor(180, 60, 20); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+    doc.text('INFORME INCOMPLETO · Cuentas sin clasificación:',14,nextY);
+    doc.setFont('helvetica','normal');
+    const wrapped = doc.splitTextToSize(unmappedAccountCodes.join(', '), doc.internal.pageSize.getWidth() - 28);
+    doc.text(wrapped,14,nextY + 5);
+    doc.setTextColor(0,0,0);
+  }
+  if (comparative) {
+    doc.addPage();
+    const compareY = await addPdfHeader(doc,company,'Comparativo 2026 · NIIF 18','Conciliación de presentación contra el resultado histórico','Moneda: '+currencyLabel);
+    if (comparative.blocked) {
+      doc.setTextColor(180,60,20); doc.setFontSize(9);
+      doc.text('Comparativo con clasificación pendiente: '+comparative.blockers.join(' · '),14,compareY);
+      doc.setTextColor(0,0,0);
+    }
+    autoTable(doc, {
+      startY: comparative.blocked ? compareY + 5 : compareY,
+      head: [['Cuenta','Histórico 2026','Presentación NIIF 18','Diferencia']],
+      body: comparative.lines.map(row => [row.code+' · '+row.label,formatNumberVe(row.legacyAmount),formatNumberVe(row.ifrs18Amount),formatNumberVe(row.presentationDifference)]),
+      foot: [['Resultado del período',formatNumberVe(comparative.legacyProfit),formatNumberVe(comparative.ifrs18Profit),formatNumberVe(comparative.totalPresentationDifference)]],
+      theme: 'grid', styles: { fontSize: 7.5, cellPadding: 2 },
+      headStyles: { fillColor: [15,23,42], textColor: [255,255,255], fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 35, halign: 'right' }, 2: { cellWidth: 42, halign: 'right' }, 3: { cellWidth: 30, halign: 'right' } },
+      margin: { left: 14, right: 14, bottom: 20 }
+    });
+  }
+  addPdfFooter(doc);
+  const cleanName = company.name.replace(/[^A-Za-z0-9]/g, '_').slice(0, 20);
+  await downloadPdf(doc, `Estado_Resultados_NIIF18_${cleanName}_${reportDate}.pdf`);
+}
