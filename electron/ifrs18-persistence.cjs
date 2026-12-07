@@ -181,6 +181,10 @@ function validateIfrs18Mpm(measure) {
         row.amount === null || row.amount === undefined || !Number.isFinite(Number(row.amount)))) {
     throw new TypeError('Agregue al menos una línea de conciliación con concepto e importe numérico.');
   }
+  const reconciledAmount = reconciliation.reduce((sum, row) => sum + Number(row.amount), 0);
+  if (Math.abs(reconciledAmount - Number(measure.amount)) > 0.005) {
+    throw new TypeError('La suma de las líneas de conciliación MPM debe coincidir con el importe de la medida.');
+  }
   return reconciliation;
 }
 function listIfrs18Mpm(db, companyId) {
