@@ -49,6 +49,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportD
   const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
   const amount = (value: number) => value.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (currency === 'USD' ? ' USD' : ' Bs.');
   const comparativeResult = useMemo(() => comparativeLines && comparativeLegacyLines ? buildIfrs18ComparativeReconciliation(comparativeLegacyLines, buildIfrs18Presentation(comparativeLines, mappings, '2026-12-31')) : undefined, [comparativeLines, comparativeLegacyLines, mappings]);
+  const categoryRows = (['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS'] as const).map(category => ({ category, lines: result.lines.filter(line => line.category === category), total: result.lines.filter(line => line.category === category).reduce((sum, line) => sum + line.amount, 0) }));
   const totalRows = [
     ['Resultado operativo', result.totals.operatingProfit],
     ['Resultado antes de financiación e impuesto a las ganancias', result.totals.profitBeforeFinancingAndIncomeTaxes],
@@ -73,7 +74,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ companyId, token, reportD
     </div>}
     <div className="overflow-x-auto"><table className="w-full min-w-[620px] border-collapse text-sm">
       <thead><tr className="border-b bg-slate-100 text-left"><th className="p-2">Cuenta / rubro</th><th className="p-2">Categoría NIIF 18</th><th className="p-2 text-right">Importe</th></tr></thead>
-      <tbody>{result.lines.map(line => <tr key={line.accountCode} className="border-b"><td className="p-2"><span className="mr-2 font-mono text-slate-500">{line.accountCode}</span>{line.label}</td><td className="p-2">{CATEGORY_LABEL[line.category]}</td><td className="p-2 text-right font-mono">{amount(line.amount)}</td></tr>)}
+      <tbody>{categoryRows.map(group => <React.Fragment key={group.category}>{group.lines.map(line => <tr key={line.accountCode} className="border-b"><td className="p-2"><span className="mr-2 font-mono text-slate-500">{line.accountCode}</span>{line.label}</td><td className="p-2">{CATEGORY_LABEL[line.category]}</td><td className="p-2 text-right font-mono">{amount(line.amount)}</td></tr>)}{group.lines.length > 0 && <tr className="border-b bg-slate-50 font-semibold"><td colSpan={2} className="p-2">Subtotal · {CATEGORY_LABEL[group.category]}</td><td className="p-2 text-right font-mono">{amount(group.total)}</td></tr>}</React.Fragment>)}
       {!result.lines.length && <tr><td colSpan={3} className="p-4 text-center text-slate-500">No hay líneas con mapeo activo para la fecha seleccionada.</td></tr>}</tbody>
       <tfoot>{totalRows.map(([label, value]) => <tr key={label} className="border-t-2 border-slate-300 font-bold"><td colSpan={2} className="p-2">{label}</td><td className="p-2 text-right font-mono">{amount(value)}</td></tr>)}</tfoot>
     </table></div>
