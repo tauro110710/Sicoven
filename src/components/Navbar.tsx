@@ -13,6 +13,7 @@ import {
   Package,
   Receipt,
   FileText,
+  FileCheck,
   Calculator,
   ListTree,
   Settings,
