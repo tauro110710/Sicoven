@@ -63,7 +63,7 @@ Conceptualmente, cada entidad necesita:
 - estado de mapeo: pendiente, revisado, aprobado;
 - bitácora de cambios de clasificación.
 
-No aplicar automáticamente un mapeo ambiguo. Las cuentas sin categoría, con categoría contradictoria o cuyo tratamiento dependa de juicio profesional deben quedar en una bandeja de pendientes y bloquear la emisión del reporte NIIF 18 definitivo.
+No aplicar automáticamente un mapeo ambiguo. El Contador clasifica directamente las cuentas y, si falta información o hay una contradicción, el sistema muestra la cuenta pendiente y bloquea la emisión definitiva hasta completar el mapeo.
 
 ## 4. Reportes a construir/adaptar
 
@@ -110,7 +110,7 @@ La lógica debe residir en funciones de dominio testeables; no en cálculos excl
 
 - No hay cambios en asientos, saldo de cuentas, Diario, Mayor ni cierres al cambiar solo el modo de presentación.
 - Reportes 2026 legacy permanecen idénticos al comportamiento actual.
-- NIIF 18 no se habilita en definitivo si falta marco adoptado, mapeo o aprobación.
+- NIIF 18 no se habilita en definitivo si falta marco aplicable o mapeo completo.
 - Cálculos de subtotal y total se validan con casos de prueba de operación/inversión/financiación/impuesto/discontinuadas y excepciones de actividad principal.
 - Comparativo 2026 se genera desde registros existentes, con conciliación por línea y sin duplicar movimientos.
 - Estado de flujo de efectivo sigue sus reglas NIC 7 propias.
@@ -130,7 +130,7 @@ La lógica debe residir en funciones de dominio testeables; no en cálculos excl
 **PR B — Estado de Resultados NIIF 18**
 - Motor de presentación y subtotales.
 - Vista de reporte y exportación.
-- Clasificación por cuenta/partida con revisión profesional.
+- Clasificación directa por el Contador; notas opcionales para justificar casos especiales.
 
 **PR C — Transición y comparativos 2026**
 - Selector de esquema por periodo.
@@ -152,7 +152,7 @@ La lógica debe residir en funciones de dominio testeables; no en cálculos excl
 - Sicoven es un software venezolano VEN-NIF/SENIAT; la obligación de aplicar NIIF 18 debe determinarse según marco adoptado y jurisdicción/entidad, no asumirse por el software.
 - La clasificación de intereses, diferencias de cambio, ingresos por inversiones, financiación a clientes y empresas con actividades principales especificadas puede depender de hechos y elecciones de política contable.
 - NIIF 18 no es un simple cambio de etiquetas; requiere mapeo validado, desagregación, juicios y notas.
-- La plantilla de cuentas predeterminada no basta para decidir la categoría: debe ser editable, documentada y aprobada por cada entidad.
+- La plantilla de cuentas predeterminada no basta para decidir la categoría: debe ser editable y configurada por el Contador de cada entidad.
 - Comparativos y notas 2026/2027 requieren un contador/auditor que confirme la aplicación del estándar y el marco pertinente.
 
 ## 11. Fuentes normativas consultadas
