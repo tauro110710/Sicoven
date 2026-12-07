@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Ifrs18AccountMapping, Ifrs18Category, Ifrs18MappingStatus } from '../../types/ifrs18Presentation';
+import type { Ifrs18AccountMapping, Ifrs18Category } from '../../types/ifrs18Presentation';
 
 type AccountOption = { code: string; name: string };
 type Props = { companyId: string; token: string; accounts: AccountOption[]; onBack?: () => void };
@@ -13,12 +13,6 @@ const CATEGORIES: { value: Ifrs18Category; label: string; hint: string }[] = [
   { value: 'DISCONTINUED_OPERATIONS', label: 'Operaciones discontinuadas', hint: 'Resultado de operaciones discontinuadas' }
 ];
 
-const STATUS_LABEL: Record<Ifrs18MappingStatus, string> = {
-  PENDING: 'Pendiente',
-  REVIEWED: 'Revisado',
-  APPROVED: 'Aprobado'
-};
-
 export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accounts, onBack }) => {
   const [mappings, setMappings] = useState<StoredMapping[]>([]);
   const [selectedMappingId, setSelectedMappingId] = useState('');
@@ -27,7 +21,6 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
   const [effectiveFrom, setEffectiveFrom] = useState('2027-01-01');
   const [effectiveTo, setEffectiveTo] = useState('');
   const [rationale, setRationale] = useState('');
-  const [status, setStatus] = useState<Ifrs18MappingStatus>('PENDING');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -55,8 +48,8 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
   useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
-    if (!accountCode || !effectiveFrom || !rationale.trim()) {
-      setError('Seleccione una cuenta, indique la fecha de vigencia y documente el fundamento contable.');
+    if (!accountCode || !effectiveFrom) {
+      setError('Seleccione una cuenta e indique la fecha de vigencia.');
       return;
     }
     if (effectiveTo && effectiveTo < effectiveFrom) {
@@ -75,14 +68,13 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
       await bridge.saveIfrs18Mapping(token, {
         ...(selectedMappingId ? { id: selectedMappingId } : {}),
         companyId, accountCode, category, effectiveFrom,
-        effectiveTo: effectiveTo || null, rationale: rationale.trim(), status
+        effectiveTo: effectiveTo || null, rationale: rationale.trim()
       });
-      setNotice('Mapeo guardado en SQLite. La aprobación requiere revisión y trazabilidad del responsable.');
+      setNotice('Clasificación guardada en SQLite.');
       setSelectedMappingId('');
       setAccountCode('');
       setEffectiveFrom('2027-01-01');
       setEffectiveTo('');
-      setStatus('PENDING');
       setRationale('');
       await load();
     } catch (e) {
@@ -103,7 +95,7 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
 
     <div className="grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-2">
       <label className="text-sm font-semibold text-slate-700 md:col-span-2">Editar mapeo existente (opcional)
-        <select value={selectedMappingId} onChange={e => { const id = e.target.value; setSelectedMappingId(id); const m = mappings.find(row => String(row.id || '') === id); if (m) { setAccountCode(m.accountCode); setCategory(m.category); setEffectiveFrom(m.effectiveFrom); setEffectiveTo(m.effectiveTo || ''); setRationale(m.rationale); setStatus(m.status); } else { setAccountCode(''); setCategory('OPERATING'); setEffectiveFrom('2027-01-01'); setEffectiveTo(''); setRationale(''); setStatus('PENDING'); } }} className="mt-1 w-full rounded-lg border bg-white p-2.5">
+        <select value={selectedMappingId} onChange={e => { const id = e.target.value; setSelectedMappingId(id); const m = mappings.find(row => String(row.id || '') === id); if (m) { setAccountCode(m.accountCode); setCategory(m.category); setEffectiveFrom(m.effectiveFrom); setEffectiveTo(m.effectiveTo || ''); setRationale(m.rationale || ''); } else { setAccountCode(''); setCategory('OPERATING'); setEffectiveFrom('2027-01-01'); setEffectiveTo(''); setRationale(''); } }} className="mt-1 w-full rounded-lg border bg-white p-2.5">
           <option value="">Crear nuevo mapeo</option>{mappings.map((m, i) => <option key={m.id ?? i} value={String(m.id || '')}>{m.accountCode} · {m.effectiveFrom} · {CATEGORIES.find(c => c.value === m.category)?.label}</option>}
         </select>
       </label>
@@ -128,13 +120,6 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
       <label className="text-sm font-semibold text-slate-700 md:col-span-2">Fundamento / juicio contable documentado
         <textarea value={rationale} onChange={e => setRationale(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border bg-white p-2.5" placeholder="Explique por qué esta cuenta corresponde a la categoría elegida y registre cualquier juicio relevante." />
       </label>
-      <label className="text-sm font-semibold text-slate-700">Estado de revisión
-        <select value={status} onChange={e => setStatus(e.target.value as Ifrs18MappingStatus)} className="mt-1 w-full rounded-lg border bg-white p-2.5">
-          <option value="PENDING">Pendiente</option>
-          <option value="REVIEWED">Revisado</option>
-          <option value="APPROVED">Aprobado (requiere evidencia del revisor)</option>
-        </select>
-      </label>
       <div className="flex items-end"><button disabled={saving} onClick={() => void save()} className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 font-bold text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar mapeo'}</button></div>
     </div>
 
@@ -144,16 +129,16 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
     <div className="overflow-x-auto">
       <div className="mb-2 flex items-center justify-between"><h3 className="font-bold text-slate-900">Mapeos guardados</h3><button onClick={() => void load()} disabled={loading} className="text-sm font-semibold text-emerald-700">{loading ? 'Actualizando…' : 'Actualizar'}</button></div>
       <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-        <thead><tr className="border-b bg-slate-100 text-slate-600"><th className="p-2">Cuenta</th><th className="p-2">Categoría</th><th className="p-2">Vigencia</th><th className="p-2">Estado</th><th className="p-2">Fundamento</th></tr></thead>
+        <thead><tr className="border-b bg-slate-100 text-slate-600"><th className="p-2">Cuenta</th><th className="p-2">Categoría</th><th className="p-2">Vigencia</th><th className="p-2">Fundamento</th></tr></thead>
         <tbody>
           {mappings.map((m, i) => <tr key={m.id ?? m.accountCode + m.effectiveFrom + i} className="border-b align-top">
             <td className="p-2 font-semibold">{m.accountCode} · {accountByCode.get(m.accountCode) || 'Cuenta'}</td>
             <td className="p-2">{CATEGORIES.find(c => c.value === m.category)?.label || m.category}</td>
             <td className="p-2">{m.effectiveFrom} — {m.effectiveTo || 'Sin fecha final'}</td>
-            <td className="p-2"><span className={m.status === 'APPROVED' ? 'rounded bg-emerald-100 px-2 py-1 text-emerald-800' : 'rounded bg-amber-100 px-2 py-1 text-amber-800'}>{STATUS_LABEL[m.status]}</span></td>
+            
             <td className="max-w-sm p-2 whitespace-normal">{m.rationale}</td>
           </tr>)}
-          {!loading && mappings.length === 0 && <tr><td colSpan={5} className="p-5 text-center text-slate-500">Aún no hay mapeos. La clasificación debe ser revisada antes de emitir estados NIIF 18.</td></tr>}
+          {!loading && mappings.length === 0 && <tr><td colSpan={4} className="p-5 text-center text-slate-500">Aún no hay mapeos. Clasifique las cuentas que falten para completar el estado.</td></tr>}
         </tbody>
       </table>
     </div>
