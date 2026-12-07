@@ -76,8 +76,7 @@ export function buildIfrs18ComparativeReconciliation(
   const totalPresentationDifference = ifrs18Profit - legacyProfit;
   const blockers = [
     ...(comparative.unmappedAccountCodes.length ? ['Cuentas sin mapeo: ' + comparative.unmappedAccountCodes.join(', ')] : []),
-    ...(comparative.unapprovedAccountCodes.length ? ['Cuentas sin aprobación: ' + comparative.unapprovedAccountCodes.join(', ')] : []),
-    ...(!comparative.readyForFinalReport ? ['La clasificación comparativa no está completa ni aprobada.'] : [])
+    ...(!comparative.readyForFinalReport ? ['La clasificación comparativa está incompleta.'] : [])
   ];
 
   return {
