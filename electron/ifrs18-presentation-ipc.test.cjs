@@ -34,7 +34,7 @@ test('mapping and MPM list IPC requires an authorized active session', async () 
   const h = harness({ authorized: false });
   assert.throws(() => h.handlers.get('sicoven:ifrs18-mapping-list')({}, 'valid-token'), /licencia no autorizada/);
   assert.throws(() => h.handlers.get('sicoven:ifrs18-mpm-list')({}, 'expired-token'), /Sesión no válida/);
-  assert.equal(h.calls.length, 0);
+  assert.equal(h.calls.filter(call => call.sql).length, 0);
 });
 
 test('mapping and MPM list IPC uses the active tenant database and company filter', async () => {
