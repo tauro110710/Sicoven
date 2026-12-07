@@ -38,11 +38,11 @@ describe('NIIF 18 presentation domain', () => {
     const before = structuredClone(source);
     const mappings = [
       makeMapping('4.1', 'OPERATING'),
-      approvedMapping('5.1', 'OPERATING'),
-      approvedMapping('7.1', 'INVESTING'),
-      approvedMapping('8.1', 'FINANCING'),
-      approvedMapping('9.1', 'INCOME_TAX'),
-      approvedMapping('10.1', 'DISCONTINUED_OPERATIONS')
+      makeMapping('5.1', 'OPERATING'),
+      makeMapping('7.1', 'INVESTING'),
+      makeMapping('8.1', 'FINANCING'),
+      makeMapping('9.1', 'INCOME_TAX'),
+      makeMapping('10.1', 'DISCONTINUED_OPERATIONS')
     ];
 
     const result = buildIfrs18Presentation(source, mappings, '2027-12-31');
