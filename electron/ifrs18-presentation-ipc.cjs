@@ -1,7 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
 const { listIfrs18Mappings, saveIfrs18Mapping } = require('./ifrs18-persistence.cjs');
-const { hasFullSystemAccess } = require('./auth-roles.cjs');
 
 function registerIfrs18PresentationIpc({ ipcMain, licenseView, getActiveSession, withDatabase }) {
   if (!ipcMain || typeof ipcMain.handle !== 'function' ||
@@ -12,7 +11,7 @@ function registerIfrs18PresentationIpc({ ipcMain, licenseView, getActiveSession,
   function actorFor(token) {
     const actor = getActiveSession(token);
     if (!licenseView().authorized || !actor) throw new Error('Sesión no válida o licencia no autorizada.');
-    if (!hasFullSystemAccess(actor)) throw new Error('Se requiere perfil administrador para gestionar mapeos NIIF 18.');
+    if (!actor) throw new Error('Se requiere una sesión activa para gestionar mapeos NIIF 18.');
     return actor;
   }
   ipcMain.handle('sicoven:ifrs18-mapping-list', (_event, token) => {
@@ -25,12 +24,7 @@ function registerIfrs18PresentationIpc({ ipcMain, licenseView, getActiveSession,
       if (!input || String(input.companyId || '') !== String(companyId)) {
         throw new Error('El mapeo debe pertenecer a la empresa activa.');
       }
-      const mapping = {
-        ...input,
-        id: String(input.id || crypto.randomUUID()),
-        reviewedBy: ['REVIEWED', 'APPROVED'].includes(input.status) ? String(actor.username || actor.name || actor.id) : null,
-        reviewedAt: ['REVIEWED', 'APPROVED'].includes(input.status) ? new Date().toISOString().slice(0, 10) : null
-      };
+      const mapping = { ...input, id: String(input.id || crypto.randomUUID()) };
       return saveIfrs18Mapping(activeDb, mapping);
     });
   });
