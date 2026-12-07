@@ -60,7 +60,7 @@ Conceptualmente, cada entidad necesita:
 - configuración sobre actividad principal especificada, si existe;
 - formato de presentación de gastos;
 - lista de MPM comunicadas públicamente y sus conciliaciones;
-- estado de mapeo: pendiente, revisado, aprobado;
+- estado de mapeo: pendiente o clasificado por el Contador;
 - bitácora de cambios de clasificación.
 
 No aplicar automáticamente un mapeo ambiguo. El Contador clasifica directamente las cuentas y, si falta información o hay una contradicción, el sistema muestra la cuenta pendiente y bloquea la emisión definitiva hasta completar el mapeo.
@@ -84,7 +84,7 @@ Regla base:
 - 2027 y posteriores: comparativo obligatorio del periodo precedente reexpresado bajo NIIF 18 en los estados anuales.
 - Reporte histórico 2026 puede generarse en su formato original y, en un modo separado, reexpresado como comparativo NIIF 18.
 - Fecha del periodo contable determina el esquema; no la fecha de impresión.
-- No activar anticipadamente por fecha de sistema ni cambiar el marco de adopción sin autorización explícita y revelación si aplica.
+- No activar anticipadamente por fecha de sistema ni cambiar el marco de adopción sin documentar la decisión contable y revelar si aplica.
 
 ## 6. Datos históricos y transición
 
@@ -92,7 +92,7 @@ Regla base:
 - El mapeo de cuentas debe permitir reconstruir la presentación 2026 desde los registros existentes.
 - Guardar versión y vigencia del mapeo para que los reportes históricos sean reproducibles.
 - Crear conciliación que muestre importe legacy 2026, importe reexpresado NIIF 18 y diferencia por línea/categoría; diferencias de presentación deben sumar cero sobre el resultado total, salvo ajustes normativos de medición reconocidos por separado y autorizados.
-- Reporte 2027 debe mostrar notas y comparativos consistentes; advertir si el ejercicio 2026 no tiene clasificación aprobada completa.
+- Reporte 2027 debe mostrar notas y comparativos consistentes; advertir si el ejercicio 2026 no tiene clasificación completa.
 
 ## 7. Arquitectura recomendada
 
@@ -101,7 +101,7 @@ Separar capas:
 - **Clasificación:** mapeo versionado de cuentas/partidas, vigencia y juicio.
 - **Motor de presentación:** transforma saldos/movimientos agregados en líneas NIIF 18, categorías y subtotales.
 - **Validadores:** cuentas sin mapear, signos, categorías, consistencia de subtotales, conciliación con resultado contable y comparativos.
-- **UI:** pantalla de parametrización y aprobación de clasificación; selector Legacy / NIIF 18 / comparativo transicional solo cuando autorizado.
+- **UI:** pantalla de parametrización y clasificación directa por el Contador; selector Legacy / NIIF 18 / comparativo transicional cuando corresponda al periodo y marco contable.
 - **Exportación:** PDF/Excel con reportes claramente etiquetados.
 
 La lógica debe residir en funciones de dominio testeables; no en cálculos exclusivos de componentes React ni en SQL de UI. Mantener aislamiento por empresa y transacciones SQLite.
@@ -110,7 +110,7 @@ La lógica debe residir en funciones de dominio testeables; no en cálculos excl
 
 - No hay cambios en asientos, saldo de cuentas, Diario, Mayor ni cierres al cambiar solo el modo de presentación.
 - Reportes 2026 legacy permanecen idénticos al comportamiento actual.
-- NIIF 18 no se habilita en definitivo si falta marco aplicable o mapeo completo.
+- El informe NIIF 18 no se marca como completo si falta el marco contable definido o algún mapeo vigente.
 - Cálculos de subtotal y total se validan con casos de prueba de operación/inversión/financiación/impuesto/discontinuadas y excepciones de actividad principal.
 - Comparativo 2026 se genera desde registros existentes, con conciliación por línea y sin duplicar movimientos.
 - Estado de flujo de efectivo sigue sus reglas NIC 7 propias.
@@ -153,7 +153,7 @@ La lógica debe residir en funciones de dominio testeables; no en cálculos excl
 - La clasificación de intereses, diferencias de cambio, ingresos por inversiones, financiación a clientes y empresas con actividades principales especificadas puede depender de hechos y elecciones de política contable.
 - NIIF 18 no es un simple cambio de etiquetas; requiere mapeo validado, desagregación, juicios y notas.
 - La plantilla de cuentas predeterminada no basta para decidir la categoría: debe ser editable y configurada por el Contador de cada entidad.
-- Comparativos y notas 2026/2027 requieren un contador/auditor que confirme la aplicación del estándar y el marco pertinente.
+- El Contador debe determinar el marco pertinente y los juicios de clasificación de cada entidad; el sistema no los presume ni exige un circuito de aprobación separado.
 
 ## 11. Fuentes normativas consultadas
 
