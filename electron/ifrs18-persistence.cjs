@@ -23,7 +23,7 @@ function initializeIfrs18PresentationSchema(db) {
     CREATE TABLE IF NOT EXISTS ifrs18_presentation_meta (
       company_id TEXT PRIMARY KEY,
       schema_version INTEGER NOT NULL,
-      adopted_framework TEXT NOT NULL CHECK (adopted_framework IN ('IFRS_FULL','OTHER')),
+      adopted_framework TEXT NOT NULL CHECK (adopted_framework IN ('IFRS_FULL','VEN_NIF','OTHER')),
       adoption_effective_date TEXT NOT NULL,
       comparative_policy TEXT NOT NULL CHECK (comparative_policy IN ('RESTATED_2026','NO_COMPARATIVE')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -231,7 +231,7 @@ function validateIfrs18CompanyConfig(config) {
   if (!config || typeof config.companyId !== 'string' || !config.companyId.trim()) {
     throw new TypeError('La configuración NIIF 18 requiere companyId.');
   }
-  if (!['IFRS_FULL', 'OTHER'].includes(config.adoptedFramework)) {
+  if (!['IFRS_FULL', 'VEN_NIF', 'OTHER'].includes(config.adoptedFramework)) {
     throw new TypeError('Marco contable no reconocido para la configuración NIIF 18.');
   }
   if (!isIsoDate(config.adoptionEffectiveDate)) {
