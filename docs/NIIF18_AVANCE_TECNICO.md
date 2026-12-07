@@ -178,3 +178,17 @@ Se detectó y corrigió un defecto de integración en `Ifrs18StatementView.tsx`:
 - La conciliación comparativa 2026 depende de clasificaciones explícitas vigentes al 31-12-2026; no se deben aplicar automáticamente mapeos iniciados en 2027.
 - La exportación NIIF 18 presenta una moneda a la vez. La salida dual Bs/USD debe tratarse como mejora separada y probarse contra la política monetaria ya existente.
 - Falta validación profesional de las categorías según la naturaleza de actividades de cada entidad, y confirmar el marco contable aplicable antes de declarar conformidad normativa.
+
+
+## Incremento 12: captura y persistencia de MPM
+
+- Se incorporaron validadores y funciones SQLite para listar y guardar medidas del rendimiento definidas por la gerencia, con aislamiento por empresa activa.
+- Se añadió IPC seguro de lectura/escritura MPM y métodos al preload de Electron.
+- Se agregó pantalla `Ifrs18MpmManager.tsx` y navegación `MPM · Revelaciones NIIF 18`.
+- La pantalla permite definir nombre, período, definición, método de cálculo, importe, conciliación por líneas Concepto | Importe, efecto fiscal, efecto de participación no controladora y razón de uso; carga, edita y guarda registros.
+- Se conserva el estado técnico heredado de la tabla para compatibilidad de bases existentes, pero el flujo del contador no exige aprobación ni segundo usuario. Los registros nuevos se guardan como DRAFT.
+- La captura es documentación de preparación: no confirma por sí sola que una medida satisfaga la definición normativa de MPM ni genera certificación de cumplimiento.
+
+Commits: `f6d108e` persistencia; `46133c0` IPC; `bf25f3c` preload; `949663d` interfaz; `c14e457` conexión App; `68da11c` navegación; `2277b0e` corrección TSX.
+
+**Validación:** no se encontraron ejecuciones GitHub Actions asociadas al commit de navegación. TypeScript, pruebas unitarias, SQLite integration tests y build Electron siguen pendientes de ejecución.
