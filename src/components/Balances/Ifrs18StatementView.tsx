@@ -24,7 +24,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token, reportDate, sourceLines, currency, comparativeLines, comparativeLegacyLines }) => {
-  const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);
+  const [mappings, setMappings] = useState<Ifrs18AccountMapping[]>([]);\n  const [mpmRows, setMpmRows] = useState<Array<{reportingPeriodStart:string;reportingPeriodEnd:string;measureName:string;definition:string;calculationMethod:string;amount:number;reconciliation:{label:string;amount:number}[];taxEffect:number|null;nonControllingInterestsEffect:number|null;managementReason:string}>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -50,7 +50,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token
     return () => { alive = false; };
   }, [companyId, token, refresh]);
 
-  const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
+  useEffect(() => { let alive = true; const loadMpm = async () => { try { const bridge = window.sicovenStore as any; if (!bridge?.listIfrs18Mpm) return; const rows = await bridge.listIfrs18Mpm(token); if (alive && Array.isArray(rows)) setMpmRows(rows); } catch { /* La captura MPM permanece disponible en su pantalla dedicada. */ } }; void loadMpm(); return () => { alive = false; }; }, [companyId, token]);\n\n  const result = useMemo(() => buildIfrs18Presentation(sourceLines, mappings, reportDate), [sourceLines, mappings, reportDate]);
   const amount = (value: number) => value.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (currency === 'USD' ? ' USD' : ' Bs.');
   const comparativeResult = useMemo(() => comparativeLines && comparativeLegacyLines ? buildIfrs18ComparativeReconciliation(comparativeLegacyLines, buildIfrs18Presentation(comparativeLines, mappings, '2026-12-31')) : undefined, [comparativeLines, comparativeLegacyLines, mappings]);
   const categoryRows = (['OPERATING','INVESTING','FINANCING','INCOME_TAX','DISCONTINUED_OPERATIONS'] as const).map(category => ({ category, lines: result.lines.filter(line => line.category === category), total: result.lines.filter(line => line.category === category).reduce((sum, line) => sum + line.amount, 0) }));
@@ -68,7 +68,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-xl font-black text-slate-900">Estado de resultados · Presentación NIIF 18</h2>
       <p className="mt-1 text-sm text-slate-600">Presentación de saldos calculados del libro, sin generar ni modificar asientos. Fecha: {reportDate}.</p></div>
-      <div className="flex gap-2"><button onClick={() => setRefresh(n => n + 1)} disabled={loading} className="rounded-lg border px-3 py-2 text-sm font-semibold">{loading ? 'Consultando…' : 'Actualizar mapeos'}</button><button onClick={async () => { try { setExporting(true); await exportIfrs18StatementPdf(company, reportDate, currency === 'USD' ? 'USD' : 'BS', result.lines, totalRows.map(([label,value]) => ({label,value})), result.unmappedAccountCodes, comparativeResult); } catch (e) { window.alert('No se pudo exportar el Estado NIIF 18: ' + (e instanceof Error ? e.message : String(e))); } finally { setExporting(false); } }} disabled={exporting || loading} className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">{exporting ? 'Generando PDF…' : 'Exportar PDF'}</button></div>
+      <div className="flex gap-2"><button onClick={() => setRefresh(n => n + 1)} disabled={loading} className="rounded-lg border px-3 py-2 text-sm font-semibold">{loading ? 'Consultando…' : 'Actualizar mapeos'}</button><button onClick={async () => { try { setExporting(true); await exportIfrs18StatementPdf(company, reportDate, currency === 'USD' ? 'USD' : 'BS', result.lines, totalRows.map(([label,value]) => ({label,value})), result.unmappedAccountCodes, comparativeResult, mpmRows.filter(row => row.reportingPeriodStart <= reportDate && row.reportingPeriodEnd >= reportDate)); } catch (e) { window.alert('No se pudo exportar el Estado NIIF 18: ' + (e instanceof Error ? e.message : String(e))); } finally { setExporting(false); } }} disabled={exporting || loading} className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">{exporting ? 'Generando PDF…' : 'Exportar PDF'}</button></div>
     </header>
     {Number(reportDate.slice(0,4)) < 2027 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">NIIF 18 se presenta como formato de transición/ensayo para este ejercicio; la aplicación prevista comienza en 2027. El informe VEN-NIF histórico permanece separado.</p>}
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
