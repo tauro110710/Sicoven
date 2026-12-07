@@ -192,3 +192,16 @@ Se detectó y corrigió un defecto de integración en `Ifrs18StatementView.tsx`:
 Commits: `f6d108e` persistencia; `46133c0` IPC; `bf25f3c` preload; `949663d` interfaz; `c14e457` conexión App; `68da11c` navegación; `2277b0e` corrección TSX.
 
 **Validación CI remota:** run `47872058834` sobre SHA `766400997ea45931fdc53bfe5510a23351c065a0` pasó suite, TypeScript y build. Los cambios posteriores de documentación no alteran el código; la CI del SHA actual aún debe confirmarse.
+
+
+## Incremento 13: revisión de alcance MPM y limitaciones de presentación
+
+Revisión estática del estado actual:
+
+- La pantalla MPM permite capturar medida, definición, método, importe, conciliación, efecto fiscal, efecto de participación no controladora y razón de uso; se guarda por empresa en SQLite y permite editar.
+- La captura MPM aún no se incluye automáticamente en el PDF del Estado NIIF 18 ni en una nota/revelación exportable independiente. Debe tratarse como registro de preparación, no como revelación financiera terminada.
+- El motor NIIF 18 calcula subtotales generales a partir de cinco categorías. No incorpora todavía el juicio de “actividad principal especificada” ni el tratamiento particular de entidades que invierten en activos o financian clientes; el Contador debe identificar esos casos y el diseño requiere una extensión antes de considerarlo completo.
+- Operaciones discontinuadas se agregan como una categoría de presentación, pero el módulo no verifica por sí mismo que los importes se presenten netos de impuesto ni que los efectos fiscales asociados estén segregados correctamente. Se requiere una validación de la clasificación de las partidas y de la información suministrada.
+- El comparativo 2026 es una hoja por código de cuenta que demuestra reclasificación de importes desde el Estado histórico hacia categorías NIIF 18; no es una conciliación automática de todas las líneas agregadas del Estado IAS 1 ni una prueba independiente de ajustes de medición/transición. La suma de diferencias debe ser cero si solo hay reclasificación; una diferencia distinta de cero debe investigarse y no etiquetarse como mero cambio de presentación.
+
+Estas limitaciones se mantienen visibles; no se generan valores ni juicios contables automáticamente para suplir datos ausentes.
