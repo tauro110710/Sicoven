@@ -86,6 +86,7 @@ test('mapping persistence rejects overlapping effective periods and keeps compan
   const db = {
     exec() {},
     prepare(sql) {
+      if (sql.includes('sqlite_master')) return { get() { return undefined; } };
       if (sql.includes('SELECT id FROM ifrs18_account_mappings')) {
         return { all(...params) {
           return params[0] === 'co' && params[1] === '100' && params[2] === 'm1' &&
@@ -108,6 +109,7 @@ test('mapping persistence rejects overlapping effective periods and keeps compan
 
 test('mapping classification needs no reviewer, approval or rationale fields', () => {
   assert.doesNotThrow(() => saveIfrs18Mapping({ exec() {}, prepare(sql) {
+    if (sql.includes('sqlite_master')) return { get() { return undefined; } };
     if (sql.includes('SELECT id FROM ifrs18_account_mappings')) return { all() { return []; } };
     if (sql.includes('INSERT INTO ifrs18_account_mappings')) return { run() { return { changes: 1 }; } };
     if (sql.includes('SELECT company_id,account_code')) return { get() { return { company_id: 'co', account_code: '100' }; } };
