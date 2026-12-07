@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';\nimport { isValidIfrs18Period } from '../../types/ifrs18Presentation';
+import React, { useCallback, useEffect, useState } from 'react';
+import { isValidIfrs18Period } from '../../types/ifrs18Presentation';
 type Row={id:string;reportingPeriodStart:string;reportingPeriodEnd:string;measureName:string;definition:string;calculationMethod:string;amount:number;reconciliation:{label:string;amount:number}[];taxEffect:number|null;nonControllingInterestsEffect:number|null;managementReason:string};
 export const Ifrs18MpmManager:React.FC<{companyId:string;token:string}>=({companyId,token})=>{
  const [rows,setRows]=useState<Row[]>([]),[id,setId]=useState(''),[from,setFrom]=useState('2027-01-01'),[to,setTo]=useState('2027-12-31'),[name,setName]=useState(''),[definition,setDefinition]=useState(''),[method,setMethod]=useState(''),[amount,setAmount]=useState(''),[recon,setRecon]=useState(''),[tax,setTax]=useState(''),[nci,setNci]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
