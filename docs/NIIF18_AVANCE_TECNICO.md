@@ -79,3 +79,19 @@ El repositorio SQLite ya ofrece funciones para:
 Se añadieron pruebas dirigidas a solapamientos, integridad de identidad y aprobación documentada.
 
 **Aún no está expuesto por IPC al renderer ni hay una pantalla React de clasificación.** Es una capa de persistencia que necesita el siguiente paso de integración con sesión autenticada, tenant seleccionado y auditoría de usuario. No se debe marcar como funcionalidad visible terminada hasta completar ese flujo y ejecutar los tests.
+
+## Incremento 4: IPC autenticado y puente Electron
+
+Se añadieron e integraron:
+- `electron/ifrs18-presentation-ipc.cjs`: handlers de listar/guardar mapeos.
+- Registro de handlers en `electron/main.cjs`.
+- Métodos `listIfrs18Mappings` y `saveIfrs18Mapping` en `electron/preload.cjs`.
+
+Controles implementados:
+- Sesión válida y licencia autorizada.
+- Perfil con acceso completo (administrador).
+- Operación contra la conexión SQLite del tenant activo.
+- Comprobación de pertenencia de empresa al tenant activo.
+- Al aprobar, se registra el usuario de sesión y la fecha de aprobación.
+
+**Pendiente:** pantalla React, auditoría append-only explícita de cambios en mapeos, pruebas de IPC con runtime real y ejecución local de test/build. El bridge queda listo para que la interfaz no tenga acceso directo a SQLite.
