@@ -13,10 +13,10 @@ Se añadieron:
 
 El módulo introduce:
 - Categorías de presentación `OPERATING`, `INVESTING`, `FINANCING`, `INCOME_TAX` y `DISCONTINUED_OPERATIONS`.
-- Mapeo por cuenta con fecha de vigencia, estado de revisión/aprobación, fundamento y datos de auditoría.
+- Mapeo por cuenta con fecha de vigencia y fundamento opcional, administrado directamente por el contador.
 - Resolución de mapeos activos por fecha; no elige arbitrariamente entre registros solapados.
 - Cálculo de resultado de operación, resultado antes de financiación e impuesto, resultado antes de impuesto y resultado del periodo.
-- Detección de cuentas sin mapeo o sin aprobación; el reporte final queda bloqueado mientras existan.
+- Detección de cuentas sin mapeo; el cálculo no inventa categorías y alerta por cuentas pendientes.
 - Rechazo de fechas inválidas e importes no numéricos.
 - Capa de presentación pura: no altera asientos ni saldos fuente.
 
@@ -49,7 +49,7 @@ Se añadieron:
 
 - Inicializador idempotente que crea tablas nuevas `ifrs18_presentation_meta`, `ifrs18_account_mappings`, `ifrs18_management_performance_measures` y `ifrs18_transition_reconciliations`.
 - Índices para consulta por empresa, cuenta y periodos.
-- Reglas de integridad para categorías, estados de revisión, fechas comparativas y aprobación documentada de MPM/conciliaciones.
+- Reglas de integridad para categorías, vigencias y fechas de períodos.
 - Upsert parametrizado de configuración de adopción NIIF 18 por empresa.
 - No abre ni elige una base de datos: el llamador debe suministrar la conexión SQLite activa del tenant.
 - No modifica el esquema de asientos, los asientos históricos ni los saldos existentes.
@@ -72,7 +72,7 @@ El repositorio SQLite ya ofrece funciones para:
 - Listar los mapeos de una empresa ordenados por cuenta y fecha.
 - Validar y guardar un mapeo de cuenta/categoría con rango de vigencia.
 - Rechazar periodos que se solapen para una misma cuenta y empresa.
-- Requerir fundamento, sin usuario revisor ni fecha de aprobación.
+- Fundamento opcional; sin usuario revisor ni fecha de aprobación.
 - Evitar que un ID existente se reasigne a otra empresa o cuenta.
 - Ejecutar escrituras parametrizadas, no interpolar los valores del usuario en SQL.
 
@@ -120,7 +120,7 @@ Esto ya deja la pantalla alcanzable desde la navegación de la aplicación en la
 
 ## Incremento 7: hoja de conciliación comparativa 2026
 
-Se incorporó `src/types/ifrs18ComparativeReconciliation.ts`, función de presentación que concilia por código de cuenta el resultado legado de 2026 contra las líneas reclasificadas NIIF 18, calcula diferencias por línea y diferencia total, y bloquea la hoja cuando hay cuentas sin mapeo o sin aprobación. No altera asientos ni el reporte histórico original. Se añadieron tests para igualdad, bloqueo por clasificación incompleta, duplicidad de códigos y preservación de la fuente.
+Se incorporó `src/types/ifrs18ComparativeReconciliation.ts`, función de presentación que concilia por código de cuenta el resultado legado de 2026 contra las líneas reclasificadas NIIF 18, calcula diferencias por línea y diferencia total, y alerta y bloquea la conciliación cuando hay cuentas sin mapeo. No altera asientos ni el reporte histórico original. Se añadieron tests para igualdad, bloqueo por clasificación incompleta, duplicidad de códigos y preservación de la fuente.
 
 **Limitación funcional actual:** este helper no está aún conectado a los datos del libro ni a la pantalla de reportes. La comparación debe calcularse con mapeos válidos para la fecha comparativa (2026-12-31) y no con el mapeo 2027 por defecto. Falta integrar la generación del estado y conciliación con el módulo de balances/PDF, ejecutar tests/typecheck/build y revisar criterio profesional de clasificación.
 
@@ -142,7 +142,7 @@ Se pasó el token de sesión al módulo de balances desde `App.tsx`.
 
 ## Incremento 9: comparativo 2026 conectado a reportes
 
-La vista NIIF 18 recibe ahora líneas comparativas 2026 calculadas directamente del libro del ejercicio anterior con la escala propia de 2026, y construye la reclasificación con mapeos vigentes a 2026-12-31. La pantalla presenta una conciliación por código de cuenta entre importe histórico, importe de presentación NIIF 18 y diferencia, más totales. Si falta clasificación o aprobación, muestra los bloqueos; no presume que los mapeos de 2027 aplican retroactivamente.
+La vista NIIF 18 recibe ahora líneas comparativas 2026 calculadas directamente del libro del ejercicio anterior con la escala propia de 2026, y construye la reclasificación con mapeos vigentes a 2026-12-31. La pantalla presenta una conciliación por código de cuenta entre importe histórico, importe de presentación NIIF 18 y diferencia, más totales. Si falta clasificación, muestra alertas; no presume que los mapeos de 2027 aplican retroactivamente.
 
 Se ajustó además el cálculo de las líneas actuales y comparativas para usar la moneda seleccionada (Bs. o USD). **La vista todavía no tiene columnas duales simultáneas Bs/USD ni exportación PDF NIIF 18.**
 
