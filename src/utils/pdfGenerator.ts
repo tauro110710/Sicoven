@@ -1229,7 +1229,7 @@ export async function exportIfrs18StatementPdf(
       mpmBody.push([{content:'Uso por gerencia: '+m.managementReason,colSpan:3}]);
     }
     autoTable(doc,{startY:mpmY,head:[['Medida','Definición / conciliación','Importe']],body:mpmBody,theme:'grid',styles:{fontSize:8,cellPadding:3},headStyles:{fillColor:[15,23,42],textColor:[255,255,255],fontStyle:'bold'},columnStyles:{0:{cellWidth:40},1:{cellWidth:'auto'},2:{cellWidth:35,halign:'right'}},margin:{left:14,right:14,bottom:20}});
-    doc.setFontSize(8);doc.text('Las MPM incluidas son registros capturados por el Contador. Su inclusión no certifica por sí sola que cumplan todos los requisitos normativos.',14,Math.min((doc as any).lastAutoTable.finalY+7,doc.internal.pageSize.getHeight()-15));
+    let noteY = ((doc as any).lastAutoTable.finalY || mpmY) + 7;\n    const note = 'Las MPM incluidas son registros capturados por el Contador. Su inclusión no certifica por sí sola que cumplan todos los requisitos normativos.';\n    const noteLines = doc.splitTextToSize(note, doc.internal.pageSize.getWidth() - 28);\n    if (noteY + noteLines.length * 4 > doc.internal.pageSize.getHeight() - 15) { doc.addPage(); noteY = 25; }\n    doc.setFontSize(8); doc.text(noteLines, 14, noteY);
   }
   addPdfFooter(doc);
   const cleanName = company.name.replace(/[^A-Za-z0-9]/g, '_').slice(0, 20);
