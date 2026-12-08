@@ -1,7 +1,16 @@
 'use strict';
 
 const ACTIVITIES = new Set(['NONE','INVESTING_ASSETS','FINANCING_CUSTOMERS','BOTH']);
-function isRealDate(value) {\n  const text = String(value || '');\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) return false;\n  const [year, month, day] = text.split('-').map(Number);\n  if (month < 1 || month > 12 || day < 1) return false;\n  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);\n  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];\n  return day <= days[month - 1];\n}\nfunction validateProfile(profile) {
+function isRealDate(value) {
+  const text = String(value || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [year, month, day] = text.split('-').map(Number);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= days[month - 1];
+}
+function validateProfile(profile) {
   if (!profile || !String(profile.companyId || '').trim()) throw new TypeError('Empresa requerida para el perfil NIIF 18.');
   if (!ACTIVITIES.has(profile.mainActivity)) throw new TypeError('Seleccione una actividad principal válida.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(profile.effectiveFrom || ''))) throw new TypeError('Fecha de vigencia inválida.');
