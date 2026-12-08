@@ -13,7 +13,7 @@ function isRealDate(value) {
 function validateProfile(profile) {
   if (!profile || !String(profile.companyId || '').trim()) throw new TypeError('Empresa requerida para el perfil NIIF 18.');
   if (!ACTIVITIES.has(profile.mainActivity)) throw new TypeError('Seleccione una actividad principal válida.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(profile.effectiveFrom || ''))) throw new TypeError('Fecha de vigencia inválida.');
+  if (!isRealDate(profile.effectiveFrom)) throw new TypeError('Fecha de vigencia inválida.');
   if (profile.rationale !== undefined && String(profile.rationale).length > 8000) throw new TypeError('La justificación no puede superar 8.000 caracteres.');
   if (profile.evidenceReference !== undefined && String(profile.evidenceReference).length > 2000) throw new TypeError('La referencia documental no puede superar 2.000 caracteres.');
 }
@@ -49,7 +49,7 @@ function save(db, input) {
   return list(db,profile.companyId);
 }
 function resolve(db,companyId,reportDate) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(reportDate || ''))) throw new TypeError('Fecha de informe inválida.');
+  if (!isRealDate(reportDate)) throw new TypeError('Fecha de informe inválida.');
   initialize(db);
   return db.prepare(`SELECT id,company_id AS companyId,main_activity AS mainActivity,
     effective_from AS effectiveFrom,rationale,evidence_reference AS evidenceReference
