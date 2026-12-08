@@ -135,3 +135,11 @@ test('MPM persistence rejects empty primary and reconciliation amounts instead o
   assert.throws(() => validateIfrs18Mpm({ ...valid, amount: 12, reconciliation: [{ label: 'Subtotal NIIF', amount: 10 }, { label: 'Ajuste gerencial', amount: 1 }] }), /suma.*conciliación.*coincidir/i);
   assert.doesNotThrow(() => validateIfrs18Mpm({ ...valid, amount: 11, reconciliation: [{ label: 'Subtotal NIIF', amount: 10 }, { label: 'Ajuste gerencial', amount: 1 }] }));
 });
+
+test('MPM reconciliation rejects finite line items whose sum overflows', () => {
+  const valid = { id: 'mpm-1', companyId: 'co', reportingPeriodStart: '2027-01-01',
+    reportingPeriodEnd: '2027-12-31', measureName: 'EBITDA ajustado', definition: 'Definición',
+    calculationMethod: 'Método', amount: 1e308, reconciliation: [{ label: 'A', amount: 1e308 }, { label: 'B', amount: 1e308 }],
+    taxEffect: null, nonControllingInterestsEffect: null, managementReason: 'Uso gerencial' };
+  assert.throws(() => validateIfrs18Mpm(valid), /suma.*excede.*rango numérico/i);
+});
