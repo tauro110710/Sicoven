@@ -3,7 +3,7 @@
 const ACTIVITIES = new Set(['NONE','INVESTING_ASSETS','FINANCING_CUSTOMERS','BOTH']);
 function isRealDate(value) {
   const text = String(value || '');
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const [year, month, day] = text.split('-').map(Number);
   if (year < 1 || month < 1 || month > 12 || day < 1) return false;
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
