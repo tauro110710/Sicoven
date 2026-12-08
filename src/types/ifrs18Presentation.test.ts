@@ -20,3 +20,14 @@ describe('NIIF 18 presentation domain', () => {
  it('normalizes source/mapping account codes',()=>{const r=buildIfrs18Presentation([{accountCode:' 4.1 ',label:' Ingreso ',amount:12}],[{accountCode:'4.1 ',category:'OPERATING',effectiveFrom:'2027-01-01'}],'2027-12-31');assert.equal(r.readyForFinalReport,true);assert.equal(r.lines[0].accountCode,'4.1');assert.equal(r.lines[0].label,'Ingreso');assert.deepEqual(r.unmappedAccountCodes,[]);});
  it('rejects unknown persisted category',()=>{const r=buildIfrs18Presentation([{accountCode:'4.1',label:'Ingreso',amount:10}],[{accountCode:'4.1',category:'OTHER' as Ifrs18AccountMapping['category'],effectiveFrom:'2027-01-01'}],'2027-12-31');assert.equal(r.readyForFinalReport,false);assert.deepEqual(r.unmappedAccountCodes,['4.1']);assert.equal(r.totals.profitForPeriod,0);});
 });
+
+
+describe('NIIF 18 statement source integrity', () => {
+  it('rejects duplicate source account codes instead of silently double-counting them', () => {
+    const mappings = [makeMapping('4.1', 'OPERATING')];
+    assert.throws(() => buildIfrs18Presentation([
+      { accountCode: '4.1', label: 'Ventas', amount: 10 },
+      { accountCode: ' 4.1 ', label: 'Ventas duplicadas', amount: 20 }
+    ], mappings, '2027-12-31'), /código de cuenta duplicado/);
+  });
+});
