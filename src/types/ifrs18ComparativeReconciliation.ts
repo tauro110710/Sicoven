@@ -1,5 +1,6 @@
 /**
  * Transition worksheet helper for the 2026 comparative in 2027 NIIF 18 reports.
+ *
  * Presentation-only: does not alter original journal entries or legacy report totals.
  * Amounts must be supplied in the same report currency and scale.
  */
@@ -53,27 +54,28 @@ export function buildIfrs18ComparativeReconciliation(
 
   const ifrsByCode = new Map<string, number>();
   const categoryByCode = new Map<string, string>();
+  const labelByCode = new Map<string, string>();
   for (const line of comparative.lines) {
     if (!line.accountCode.trim() || !line.label.trim() || !Number.isFinite(line.amount)) {
       throw new Error('La presentación NIIF 18 contiene una cuenta, descripción o importe inválido.');
     }
     const code = line.accountCode.trim();
-    categoryByCode.set(code, line.category);
     if (ifrsByCode.has(code)) {
-      ifrsByCode.set(code, (ifrsByCode.get(code) || 0) + line.amount);
-    } else {
-      ifrsByCode.set(code, line.amount);
+      throw new Error('La presentación comparativa contiene código de cuenta duplicado: ' + code);
     }
+    ifrsByCode.set(code, line.amount);
+    categoryByCode.set(code, line.category);
+    labelByCode.set(code, line.label.trim());
   }
 
   const codes = [...new Set([...legacyByCode.keys(), ...ifrsByCode.keys()])].sort();
   const lines = codes.map(code => {
     const legacy = legacyByCode.get(code);
-    const ifrs18Amount = ifrsByCode.get(code) || 0;
-    const legacyAmount = legacy?.legacyAmount || 0;
+    const ifrs18Amount = ifrsByCode.get(code) ?? 0;
+    const legacyAmount = legacy?.legacyAmount ?? 0;
     return {
       code,
-      label: legacy?.label || comparative.lines.find(line => line.accountCode.trim() === code)?.label || code,
+      label: legacy?.label || labelByCode.get(code) || code,
       legacyAmount,
       ifrs18Amount,
       ifrs18Category: categoryByCode.get(code) || 'SIN CLASIFICACIÓN',
