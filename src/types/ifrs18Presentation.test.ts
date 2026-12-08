@@ -31,3 +31,14 @@ describe('NIIF 18 statement source integrity', () => {
     ], mappings, '2027-12-31'), /código de cuenta duplicado/);
   });
 });
+
+
+describe('NIIF 18 arithmetic integrity', () => {
+  it('rejects totals that overflow even when every individual source amount is finite', () => {
+    const mappings = [makeMapping('4.1', 'OPERATING'), makeMapping('4.2', 'OPERATING')];
+    assert.throws(() => buildIfrs18Presentation([
+      { accountCode: '4.1', label: 'Ingreso 1', amount: Number.MAX_VALUE },
+      { accountCode: '4.2', label: 'Ingreso 2', amount: Number.MAX_VALUE }
+    ], mappings, '2027-12-31'), /subtotales NIIF 18 exceden/);
+  });
+});
