@@ -197,8 +197,11 @@ function validateIfrs18Mpm(measure) {
   if ((typeof measure.amount === 'string' && measure.amount.trim() === '') || measure.amount === null || measure.amount === undefined ||
       !Number.isFinite(Number(measure.amount))) throw new TypeError('El importe de la medida MPM debe ser numérico.');
   for (const field of ['taxEffect','nonControllingInterestsEffect']) {
-    if (measure[field] !== null && measure[field] !== undefined && measure[field] !== '' &&
-        !Number.isFinite(Number(measure[field]))) throw new TypeError('El efecto MPM ' + field + ' debe ser numérico.');
+    const raw = measure[field];
+    if (raw !== null && raw !== undefined &&
+        ((typeof raw === 'string' && raw.trim() === '') || !Number.isFinite(Number(raw)))) {
+      throw new TypeError('El efecto MPM ' + field + ' debe ser numérico o nulo.');
+    }
   }
   let reconciliation;
   try { reconciliation = typeof measure.reconciliation === 'string' ? JSON.parse(measure.reconciliation) : measure.reconciliation; }
@@ -208,10 +211,11 @@ function validateIfrs18Mpm(measure) {
         row.amount === null || row.amount === undefined || !Number.isFinite(Number(row.amount)))) {
     throw new TypeError('Agregue al menos una línea de conciliación con concepto e importe numérico.');
   }
-  const reconciledAmount = reconciliation.reduce((sum, row) => sum + Number(row.amount), 0);
-  if (!Number.isFinite(reconciledAmount)) {
-    throw new TypeError('La suma de la conciliación MPM excede el rango numérico permitido.');
-  }
+  const reconciledAmount = reconciliation.reduce((sum, row) => {
+    const next = sum + Number(row.amount);
+    if (!Number.isFinite(next)) throw new TypeError('La suma de la conciliación MPM excede el rango numérico permitido.');
+    return next;
+  }, 0);
   const difference = reconciledAmount - Number(measure.amount);
   if (!Number.isFinite(difference) || Math.abs(difference) > 0.005) {
     throw new TypeError('La suma de las líneas de conciliación MPM debe coincidir con el importe de la medida.');
