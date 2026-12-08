@@ -93,6 +93,10 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
       {onBack && <button onClick={onBack} className="rounded-lg border px-3 py-2 text-sm font-semibold">Volver</button>}
     </header>
 
+    <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+      <strong>Juicio de clasificación requerido por la naturaleza de la entidad:</strong> antes de clasificar inversión o financiación, confirme si la entidad tiene como actividad principal invertir en activos o proporcionar financiación a clientes. En esos casos ciertas partidas relacionadas pueden requerir una clasificación distinta de la regla general. No use la categoría como una elección automática por nombre de cuenta ni como sustituto del análisis de actividad principal.
+    </div>
+
     <div className="grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-2">
       <label className="text-sm font-semibold text-slate-700 md:col-span-2">Editar mapeo existente (opcional)
         <select value={selectedMappingId} onChange={e => { const id = e.target.value; setSelectedMappingId(id); const m = mappings.find(row => String(row.id || '') === id); if (m) { setAccountCode(m.accountCode); setCategory(m.category); setEffectiveFrom(m.effectiveFrom); setEffectiveTo(m.effectiveTo || ''); setRationale(m.rationale || ''); } else { setAccountCode(''); setCategory('OPERATING'); setEffectiveFrom('2027-01-01'); setEffectiveTo(''); setRationale(''); } }} className="mt-1 w-full rounded-lg border bg-white p-2.5">
@@ -142,6 +146,6 @@ export const Ifrs18MappingManager: React.FC<Props> = ({ companyId, token, accoun
         </tbody>
       </table>
     </div>
-    <p className="text-xs leading-5 text-slate-500">La categoría no se deduce automáticamente del tipo INGRESOS/COSTOS/GASTOS ni de los campos de flujo de efectivo NIC 7. El contador clasifica las cuentas directamente; el fundamento es opcional. Este módulo administra la clasificación para el estado NIIF 18.</p>
+    <p className="text-xs leading-5 text-slate-500">La categoría no se deduce automáticamente del tipo INGRESOS/COSTOS/GASTOS ni de los campos de flujo de efectivo NIC 7. El contador clasifica las cuentas directamente; el fundamento es opcional. La actividad principal especificada y la naturaleza de la entidad deben evaluarse antes de finalizar el estado.</p>
   </section>;
 };
