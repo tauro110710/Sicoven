@@ -9,6 +9,7 @@ const { initializeInflationSourceDossierSchema } = require('./inflation-source-d
 const { initializeDocumentVaultSchema } = require('./supporting-documents.cjs');
 const { initializeVatFiscalIncidentSchema } = require('./vat-fiscal-incidents.cjs');
 const { initializePayrollSchema } = require('./payroll-schema.cjs');
+const { initializeIfrs18PresentationSchema } = require('./ifrs18-persistence.cjs');
 
 function initializeTenantDatabase(db) {
   if (!db || typeof db.exec !== 'function') {
@@ -43,6 +44,8 @@ function initializeTenantDatabase(db) {
   initializeDocumentVaultSchema(db);
   initializeVatFiscalIncidentSchema(db);
   const payroll = initializePayrollSchema(db);
+  // NIIF 18 presentation metadata is additive and isolated from ledger rows.
+  initializeIfrs18PresentationSchema(db);
 
   return Object.freeze({
     operationalTables: [

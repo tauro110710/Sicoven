@@ -26,6 +26,7 @@ const CLASSIFICATION = new Map([
   ...COMPANY_TABLES.map(item => [item.table, 'COMPANY']),
   ...OPTIONAL_COMPANY_TABLES.map(item => [item.table, 'COMPANY']),
   ...CHILD_TABLES.map(item => [item.table, 'CHILD']),
+  ...['ifrs18_presentation_meta', 'ifrs18_account_mappings', 'ifrs18_management_performance_measures', 'ifrs18_transition_reconciliations'].map(name => [name, 'COMPANY']),
   ...INTERNAL_TABLES.map(name => [name, 'SQLITE_INTERNAL'])
 ]);
 
