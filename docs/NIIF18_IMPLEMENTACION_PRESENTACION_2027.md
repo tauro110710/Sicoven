@@ -1,10 +1,9 @@
 # SICOVEN — Adaptación de presentación NIIF 18 (entrada 2027)
 
-**Estado:** especificación funcional/técnica inicial en rama de trabajo; no constituye certificación NIIF ni implementación terminada.  
+**Estado:** módulo base de presentación integrado en `main` mediante PR #231 (merge `b6d1a117ab74563e343a5793ba0cf363cb08fff0`). Implementación funcional parcial; no constituye certificación NIIF ni cumplimiento normativo completo.  
 **Repositorio:** `tauro110710/Sicoven`  
-**Rama:** `feature/ifrs18-presentation-2027`  
-**Fecha objetivo de aplicación:** periodos anuales que comiencen el 01-01-2027 o después.  
-**Regla de seguridad:** no modificar `main`, no publicar instalador/release y no reescribir asientos históricos durante este bloque.
+**Fecha objetivo:** periodos anuales que comiencen el 01-01-2027 o después.  
+**Alcance:** presentación y revelación; no altera asientos ni saldos fuente. El CI de PR aprobó tests, TypeScript y build en el SHA previo al merge; no se afirma validación de CI del merge SHA ni smoke test completo de instalador.
 
 ## 1. Norma y alcance
 
@@ -161,4 +160,15 @@ La lógica debe residir en funciones de dominio testeables; no en cálculos excl
 - Texto del estándar, Apéndice C (vigencia y transición): https://efrag-website.azurewebsites.net/Assets/Download?AspxAutoDetectCookieSupport=1&assetUrl=%2Fsites%2Fwebpublishing%2FProject+Documents%2F2102021338185228%2Fifrs18+-+primary+financial+statements.pdf
 - ESMA, Statement on the Implementation of IFRS 18 (2026): https://www.esma.europa.eu/sites/default/files/2026-02/ESMA32-193237008-9180_Public_Statement_IFRS_18.pdf
 
-**Estado de avance (07-12-2026):** en la rama de trabajo ya existen el modelo de presentación y vigencia de mapeos, persistencia SQLite aditiva, IPC con sesión/licencia y empresa activa, UI de clasificación/MPM/estado NIIF 18, comparativo 2026, conciliación por cuenta y exportación PDF, además de pruebas unitarias y de aislamiento. Esta rama no modifica `main`, asientos fuente ni saldos históricos. La cobertura sigue en expansión y el CI debe aprobar el SHA final antes de considerar lista la entrega. No constituye certificación NIIF ni validación profesional.
+**Estado de avance (08-12-2026):** el módulo base descrito está integrado en `main` mediante PR #231. Incluye modelo y mapeos con vigencia, persistencia SQLite aditiva, IPC autenticado con empresa activa, UI de clasificación/MPM/estado NIIF 18, comparativo 2026, conciliación por cuenta y exportación PDF. CI remoto aprobó tests, TypeScript y build en el SHA de PR previo al merge; el workflow Windows finalizó con éxito, pero no se declara smoke test completo de instalación/upgrade ni CI posterior al merge. No se publicó instalador ni release.
+
+**Limitaciones contables abiertas:**
+- No está implementado el juicio/configuración por actividad principal especificada (invertir en activos o financiar clientes), ni sus excepciones de clasificación.
+- El reporte requiere revisión específica del tratamiento/presentación de operaciones discontinuadas, impuesto relacionado y participación no controladora; no debe asumirse que una simple categoría general cubre todos los requisitos.
+- El registro MPM no verifica automáticamente los criterios de NIIF 18 (incluida su comunicación pública fuera de estados financieros), ni garantiza la revelación completa aplicable.
+- Falta configuración y verificación del desglose de gastos por naturaleza/función, notas y agregación/desagregación requerida.
+- La transición 2026 se concilia por código de cuenta; requiere revisión profesional de conciliación completa por partidas/líneas del estado anterior y consistencia total.
+- El PDF exporta una moneda a la vez; presentación dual Bs/USD no está implementada.
+- Debe confirmarse marco contable por empresa (NIIF completas, VEN-NIF/FCCPV u otro) antes de afirmar aplicabilidad o conformidad.
+
+El módulo es una base operativa de presentación, no una implementación NIIF 18 completa ni una certificación. Los juicios y clasificaciones contables corresponden al Contador de cada entidad.
