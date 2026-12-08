@@ -100,12 +100,17 @@ export function buildIfrs18Presentation(
   if (!isValidIfrs18Date(reportDate)) throw new Error('La fecha de presentación NIIF 18 no es válida.');
   const lines: Ifrs18PresentedLine[] = [];
   const unmapped = new Set<string>();
+  const seenAccountCodes = new Set<string>();
   for (const source of sourceLines) {
     if (!String(source.accountCode || '').trim() || !String(source.label || '').trim()) {
       throw new Error('Cada línea NIIF 18 requiere código de cuenta y descripción.');
     }
     if (!Number.isFinite(source.amount)) throw new Error('Importe no válido en la cuenta ' + source.accountCode + '.');
     const accountCode = String(source.accountCode).trim();
+    if (seenAccountCodes.has(accountCode)) {
+      throw new Error('La presentación NIIF 18 contiene código de cuenta duplicado: ' + accountCode + '.');
+    }
+    seenAccountCodes.add(accountCode);
     const mapping = resolveIfrs18Mapping(mappings, accountCode, reportDate);
     if (!mapping) { unmapped.add(accountCode); continue; }
     lines.push({ ...source, accountCode, label: source.label.trim(), category: mapping.category });
