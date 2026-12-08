@@ -222,6 +222,17 @@ jobs:
             if ($metadataText -notmatch '(?m)^sha512:\s*\S+') {
               throw 'latest.yml no contiene el SHA-512 del instalador.'
             }
+            $expectedInstaller = "SICOVEN-Setup-$expectedVersion-x64.exe"
+            if ($installer.Name -ne $expectedInstaller) {
+              throw "El instalador generado ($($installer.Name)) no coincide con la versión $expectedVersion."
+            }
+            $blockmap = Join-Path $env:GITHUB_WORKSPACE ($expectedInstaller + '.blockmap')
+            if (-not (Test-Path $blockmap -PathType Leaf)) {
+              throw 'No se generó el blockmap del instalador; se cancela para evitar una actualización diferencial incompleta.'
+            }
+            if ($metadataText -notmatch [regex]::Escape($expectedInstaller)) {
+              throw 'latest.yml no apunta al instalador esperado para esta versión.'
+            }
           }
           Get-FileHash $installer.FullName -Algorithm SHA256 | Format-List
 
@@ -411,6 +422,21 @@ jobs:
           }
           if ($metadataFiles.Count -ne 1) {
             throw 'Debe existir exactamente un latest.yml para publicar.'
+          }
+          $version = node -p "require('./package.json').version"
+          $expectedInstaller = "SICOVEN-Setup-$version-x64.exe"
+          if (-not ($installerFiles | Where-Object { $_.Name -eq $expectedInstaller })) {
+            throw "El instalador a publicar no coincide con package.json ($expectedInstaller)."
+          }
+          if (-not ($files | Where-Object { $_.Name -eq "$expectedInstaller.blockmap" })) {
+            throw 'No existe el blockmap correspondiente al instalador; se cancela la publicación.'
+          }
+          $metadataText = Get-Content -Raw $metadataFiles[0].FullName
+          if ($metadataText -notmatch [regex]::Escape($expectedInstaller)) {
+            throw 'latest.yml no apunta al instalador que se va a publicar.'
+          }
+          if ($metadataText -notmatch '(?m)^sha512:\s*\S+') {
+            throw 'latest.yml no contiene SHA-512 válido.'
           }
           if ($env:GITHUB_REF -eq 'refs/heads/main') {
             $version = node -p "require('./package.json').version"
