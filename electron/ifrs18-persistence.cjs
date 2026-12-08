@@ -209,7 +209,11 @@ function validateIfrs18Mpm(measure) {
     throw new TypeError('Agregue al menos una línea de conciliación con concepto e importe numérico.');
   }
   const reconciledAmount = reconciliation.reduce((sum, row) => sum + Number(row.amount), 0);
-  if (Math.abs(reconciledAmount - Number(measure.amount)) > 0.005) {
+  if (!Number.isFinite(reconciledAmount)) {
+    throw new TypeError('La suma de la conciliación MPM excede el rango numérico permitido.');
+  }
+  const difference = reconciledAmount - Number(measure.amount);
+  if (!Number.isFinite(difference) || Math.abs(difference) > 0.005) {
     throw new TypeError('La suma de las líneas de conciliación MPM debe coincidir con el importe de la medida.');
   }
   return reconciliation;
