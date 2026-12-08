@@ -107,32 +107,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "El arranque real de SICOVEN $version no conservó los datos SQLite del equipo." }
           Write-Host "SICOVEN 1.0.20 -> ${version}: instalación, arranque, actualización, relanzamiento y persistencia SQLite verificados."
           Get-Item $installer.FullName | Select-Object Name, Length
-      - name: Publish installer as a GitHub Release asset
-        if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_SHA: ${{ github.sha }}
-          RUN_NUMBER: ${{ github.run_number }}
-        shell: pwsh
-        run: |
-          $installer = Get-ChildItem -Path release -Filter "SICOVEN-Setup-*-x64.exe" -File | Select-Object -First 1
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if (-not $installer) { throw "No se encontró el instalador para publicar." }
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
-          $tag = "sicoven-$version-build-$($env:RUN_NUMBER)-$shortSha"
-          $assets = @($installer.FullName)
-          $assets += @(Get-ChildItem -Path release -Filter "*.blockmap" -File | ForEach-Object FullName)
-          $latest = Join-Path (Get-Location) "release/latest.yml"
-          if (Test-Path $latest) { $assets += $latest }
-          gh release create $tag $assets --target $env:GITHUB_SHA --title "SICOVEN $version — Windows x64 ($shortSha)" --notes "Instalador Windows x64 generado y probado por GitHub Actions. Incluye verificación de instalación, actualización y persistencia SQLite." --prerelease
-          if ($LASTEXITCODE -ne 0) { throw "GitHub no pudo publicar el instalador como Release." }
-          $releaseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$tag"
-          $installerUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$($installer.Name)"
-          "## Instalador SICOVEN listo" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "[Descargar $($installer.Name)]($installerUrl)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "[Ver Release y archivos]($releaseUrl)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
@@ -143,3 +117,23 @@ jobs:
             release/latest.yml
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish stable installer and updater metadata to official downloads repo
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.SICOVEN_RELEASE_TOKEN }}
+          GITHUB_SHA: ${{ github.sha }}
+        shell: pwsh
+        run: |
+          if (-not $env:GH_TOKEN) { throw "Falta el secreto SICOVEN_RELEASE_TOKEN con permiso Contents: write en fenixlife1978/sicoven-descargas. El instalador fue probado pero no se publicó oficialmente." }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          $installer = Get-ChildItem -Path release -Filter "SICOVEN-Setup-$version-x64.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "No se encontró el instalador exacto SICOVEN $version para distribución oficial." }
+          $assets = @($installer.FullName)
+          $assets += @(Get-ChildItem -Path release -Filter "*.blockmap" -File | ForEach-Object FullName)
+          $latest = Join-Path (Get-Location) "release/latest.yml"
+          if (Test-Path $latest) { $assets += $latest }
+          gh release create $tag $assets --repo fenixlife1978/sicoven-descargas --target $env:GITHUB_SHA --title "SICOVEN $version — Windows x64" --notes "Release estable oficial SICOVEN $version. Instalador Windows x64 compilado y probado con actualización desde 1.0.20 y conservación de SQLite." --latest
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la release estable $tag en SICOVEN-DESCARGAS. Verifica si el tag ya existe o el token tiene permisos." }
+          "Release oficial: https://github.com/fenixlife1978/sicoven-descargas/releases/tag/$tag" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
