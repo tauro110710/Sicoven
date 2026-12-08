@@ -134,6 +134,6 @@ jobs:
           $assets += @(Get-ChildItem -Path release -Filter "*.blockmap" -File | ForEach-Object FullName)
           $latest = Join-Path (Get-Location) "release/latest.yml"
           if (Test-Path $latest) { $assets += $latest }
-          gh release create $tag $assets --repo fenixlife1978/sicoven-descargas --target $env:GITHUB_SHA --title "SICOVEN $version — Windows x64" --notes "Release estable oficial SICOVEN $version. Instalador Windows x64 compilado y probado con actualización desde 1.0.20 y conservación de SQLite." --latest --latest
+          gh release create $tag $assets --repo fenixlife1978/sicoven-descargas --target $env:GITHUB_SHA --title "SICOVEN $version — Windows x64" --notes "Release estable oficial SICOVEN $version. Instalador Windows x64 compilado y probado con actualización desde 1.0.20 y conservación de SQLite." --latest
           if ($LASTEXITCODE -ne 0) { throw "No se pudo crear la release estable $tag en SICOVEN-DESCARGAS. Verifica si el tag ya existe o el token tiene permisos." }
           "Release oficial: https://github.com/fenixlife1978/sicoven-descargas/releases/tag/$tag" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
