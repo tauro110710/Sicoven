@@ -226,7 +226,7 @@ jobs:
             if ($installer.Name -ne $expectedInstaller) {
               throw "El instalador generado ($($installer.Name)) no coincide con la versión $expectedVersion."
             }
-            $blockmap = Join-Path $env:GITHUB_WORKSPACE ($expectedInstaller + '.blockmap')
+            $blockmap = Join-Path $env:GITHUB_WORKSPACE (Join-Path 'release' ($expectedInstaller + '.blockmap'))
             if (-not (Test-Path $blockmap -PathType Leaf)) {
               throw 'No se generó el blockmap del instalador; se cancela para evitar una actualización diferencial incompleta.'
             }
