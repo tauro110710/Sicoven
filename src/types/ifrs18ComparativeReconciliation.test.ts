@@ -149,3 +149,21 @@ describe('NIIF 18 comparative source uniqueness', () => {
     ], presentation), /código de cuenta duplicado/);
   });
 });
+
+
+describe('NIIF 18 comparative arithmetic integrity', () => {
+  it('rejects legacy total overflow when individual account amounts are finite', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [], totals: {
+        operatingProfit: 0, profitBeforeFinancingAndIncomeTaxes: 0,
+        financingNet: 0, profitBeforeIncomeTaxes: 0,
+        incomeTax: 0, profitFromContinuingOperations: 0,
+        discontinuedOperations: 0, profitForPeriod: 0
+      }, unmappedAccountCodes: [], readyForFinalReport: true
+    };
+    assert.throws(() => buildIfrs18ComparativeReconciliation([
+      { code: '4.1', label: 'A', legacyAmount: Number.MAX_VALUE },
+      { code: '4.2', label: 'B', legacyAmount: Number.MAX_VALUE }
+    ], presentation), /excede el rango numérico permitido/);
+  });
+});
