@@ -30,6 +30,15 @@ export interface Ifrs18ComparativeReconciliation {
   blockers: string[];
 }
 
+function safeIfrs18Arithmetic(value: number, context: string): number {
+  if (!Number.isFinite(value)) throw new Error('La conciliación comparativa excede el rango numérico permitido: ' + context + '.');
+  return value;
+}
+
+function safeIfrs18Sum(values: readonly number[], context: string): number {
+  return values.reduce((sum, value) => safeIfrs18Arithmetic(sum + value, context), 0);
+}
+
 /**
  * Build a line-by-line reconciliation from the legacy 2026 P&L to the
  * re-presented comparative. Each account is matched by stable account code.
@@ -79,13 +88,13 @@ export function buildIfrs18ComparativeReconciliation(
       legacyAmount,
       ifrs18Amount,
       ifrs18Category: categoryByCode.get(code) || 'SIN CLASIFICACIÓN',
-      presentationDifference: ifrs18Amount - legacyAmount
+      presentationDifference: safeIfrs18Arithmetic(ifrs18Amount - legacyAmount, 'diferencia por cuenta ' + code)
     };
   });
-  const legacyProfit = lines.reduce((sum, line) => sum + line.legacyAmount, 0);
+  const legacyProfit = safeIfrs18Sum(lines.map(line => line.legacyAmount), 'resultado histórico');
   const ifrs18Profit = comparative.totals.profitForPeriod;
-  const totalPresentationDifference = ifrs18Profit - legacyProfit;
-  const presentedLineProfit = comparative.lines.reduce((sum, line) => sum + line.amount, 0);
+  const totalPresentationDifference = safeIfrs18Arithmetic(ifrs18Profit - legacyProfit, 'diferencia total');
+  const presentedLineProfit = safeIfrs18Sum(comparative.lines.map(line => line.amount), 'suma de líneas presentadas');
   const totalsMismatch = Math.abs(presentedLineProfit - ifrs18Profit) > 0.005;
   const legacyCodes = new Set(legacyByCode.keys());
   const presentedCodes = new Set(ifrsByCode.keys());
