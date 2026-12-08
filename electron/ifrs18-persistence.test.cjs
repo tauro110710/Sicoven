@@ -143,3 +143,14 @@ test('MPM reconciliation rejects finite line items whose sum overflows', () => {
     taxEffect: null, nonControllingInterestsEffect: null, managementReason: 'Uso gerencial' };
   assert.throws(() => validateIfrs18Mpm(valid), /suma.*excede.*rango numérico/i);
 });
+
+
+test('MPM rejects whitespace-only tax and non-controlling interest effects', () => {
+  const valid = { id: 'mpm-1', companyId: 'co', reportingPeriodStart: '2027-01-01',
+    reportingPeriodEnd: '2027-12-31', measureName: 'EBITDA ajustado', definition: 'Definición',
+    calculationMethod: 'Método', amount: 10, reconciliation: [{ label: 'Importe conciliado', amount: 10 }],
+    taxEffect: null, nonControllingInterestsEffect: null, managementReason: 'Uso gerencial' };
+  assert.throws(() => validateIfrs18Mpm({ ...valid, taxEffect: '   ' }), /taxEffect.*numérico o nulo/);
+  assert.throws(() => validateIfrs18Mpm({ ...valid, nonControllingInterestsEffect: '   ' }), /nonControllingInterestsEffect.*numérico o nulo/);
+  assert.doesNotThrow(() => validateIfrs18Mpm({ ...valid, taxEffect: null, nonControllingInterestsEffect: null }));
+});
