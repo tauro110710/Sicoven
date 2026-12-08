@@ -3,6 +3,7 @@ import { buildIfrs18Presentation, type Ifrs18AccountMapping, type Ifrs18PnlLine 
 import { buildIfrs18ComparativeReconciliation, type LegacyComparativeLine } from '../../types/ifrs18ComparativeReconciliation';
 import type { Company } from '../../types/accounting';
 import { exportIfrs18StatementPdf } from '../../utils/pdfGenerator';
+import { Ifrs18BusinessActivityProfile } from './Ifrs18BusinessActivityProfile';
 
 type Props = {
   company: Company;
@@ -75,6 +76,7 @@ export const Ifrs18StatementView: React.FC<Props> = ({ company, companyId, token
     </header>
     {Number(reportDate.slice(0,4)) < 2027 && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">NIIF 18 se presenta como formato de transición/ensayo para este ejercicio; la aplicación prevista comienza en 2027. El informe VEN-NIF histórico permanece separado.</p>}
     {currency === 'DUAL' && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">La fuente NIIF 18 entrega un importe por línea y esta vista todavía no genera columnas simultáneas Bs/USD. Seleccione Bs. o USD para exportar un PDF de una sola moneda; el PDF dual queda bloqueado para evitar una presentación engañosa.</p>}
+    <Ifrs18BusinessActivityProfile companyId={companyId} token={token} reportDate={reportDate} />
     <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
       <strong>Revisión de actividad principal:</strong> confirme la naturaleza de la entidad y si su actividad principal es invertir en activos o proporcionar financiación a clientes. Esto puede modificar la clasificación de partidas de inversión o financiación; el mapeo contable no certifica por sí solo ese juicio normativo.
     </div>
