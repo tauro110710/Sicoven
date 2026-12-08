@@ -122,7 +122,7 @@ permissions:
   contents: write
 
 # Release restoration uses the repository token for artifact reads and the release token for external asset writes.
-# SICOVEN 1.1.10 publication is intentionally gated by an explicit release commit or workflow_dispatch approval.
+# Automated release: a commit to main with message 'release: SICOVEN' builds, validates, and publishes the package.json version to sicoven-descargas; no manual Release dispatch is required.
 
 concurrency:
   group: sicoven-release-${{ github.ref }}
