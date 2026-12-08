@@ -127,3 +127,25 @@ describe('NIIF 18 comparative line-set completeness', () => {
     assert.ok(result.blockers.some(message => message.includes('Cuentas de presentación no incluidas') && message.includes('4.2')));
   });
 });
+
+
+describe('NIIF 18 comparative source uniqueness', () => {
+  it('rejects duplicate presented account codes instead of aggregating and hiding a duplicate source line', () => {
+    const presentation: Ifrs18PresentationResult = {
+      lines: [
+        { accountCode: '4.1', label: 'Ventas', amount: 10, category: 'OPERATING' },
+        { accountCode: ' 4.1 ', label: 'Ventas duplicadas', amount: 20, category: 'OPERATING' }
+      ],
+      totals: {
+        operatingProfit: 30, profitBeforeFinancingAndIncomeTaxes: 30,
+        financingNet: 0, profitBeforeIncomeTaxes: 30,
+        incomeTax: 0, profitFromContinuingOperations: 30,
+        discontinuedOperations: 0, profitForPeriod: 30
+      },
+      unmappedAccountCodes: [], readyForFinalReport: true
+    };
+    assert.throws(() => buildIfrs18ComparativeReconciliation([
+      { code: '4.1', label: 'Ventas', legacyAmount: 30 }
+    ], presentation), /código de cuenta duplicado/);
+  });
+});
