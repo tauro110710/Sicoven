@@ -125,5 +125,13 @@ export function buildIfrs18Presentation(
   const profitBeforeIncomeTaxes = profitBeforeFinancingAndIncomeTaxes + financingNet;
   const profitFromContinuingOperations = profitBeforeIncomeTaxes + incomeTax;
   const profitForPeriod = profitFromContinuingOperations + discontinuedOperations;
+  const calculatedTotals = [
+    operatingProfit, investingNet, financingNet, incomeTax, discontinuedOperations,
+    profitBeforeFinancingAndIncomeTaxes, profitBeforeIncomeTaxes,
+    profitFromContinuingOperations, profitForPeriod
+  ];
+  if (calculatedTotals.some(value => !Number.isFinite(value))) {
+    throw new Error('Los subtotales NIIF 18 exceden el rango numérico permitido.');
+  }
   return { lines, totals: { operatingProfit, profitBeforeFinancingAndIncomeTaxes, financingNet, profitBeforeIncomeTaxes, incomeTax, profitFromContinuingOperations, discontinuedOperations, profitForPeriod }, unmappedAccountCodes: [...unmapped].sort(), readyForFinalReport: unmapped.size === 0 };
 }
